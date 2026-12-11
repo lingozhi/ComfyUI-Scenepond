@@ -10,8 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Publish Custom Node to Comfy Registry
-        if: ${{ secrets.REGISTRY_ACCESS_TOKEN != '' }}
-        uses: Comfy-Org/publish-node-action@v1
+      - uses: actions/setup-python@v5
         with:
-          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+          python-version: "3.11"
+      - name: Publish Custom Node to Comfy Registry
+        env:
+          REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$REGISTRY_ACCESS_TOKEN" ]; then
+            echo "REGISTRY_ACCESS_TOKEN secret is not configured yet; skipping Comfy Registry upload."
+            exit 0
+          fi
+          pip install comfy-cli
+          comfy --skip-prompt node publish --token "$REGISTRY_ACCESS_TOKEN"
