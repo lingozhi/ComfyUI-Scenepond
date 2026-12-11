@@ -1,0 +1,314 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ScenepondConfig",
+      "pos": [60, 120],
+      "size": [340, 178],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "links": [1, 2, 3, 4],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ScenepondConfig"
+      },
+      "widgets_values": [
+        "",
+        "https://open.scenepond.ai",
+        0,
+        3.0,
+        900
+      ]
+    },
+    {
+      "id": 2,
+      "type": "ScenepondStoryboardDirector",
+      "pos": [440, 120],
+      "size": [380, 240],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image_prompt",
+          "type": "STRING",
+          "links": [5],
+          "slot_index": 0
+        },
+        {
+          "name": "video_prompt",
+          "type": "STRING",
+          "links": [6],
+          "slot_index": 1
+        },
+        {
+          "name": "director_notes",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ScenepondStoryboardDirector"
+      },
+      "widgets_values": [
+        "漫剧分镜导演 (Comic/Short-Drama Shot Director)",
+        "deepseek-flash",
+        "【第1集·开场高能】银白短发女主林晚身穿黑色战术风衣，站在雨夜赛博霓虹街道中央，手中握着碎裂的发光蓝色怀表，猛然抬头看向镜头，眼神凌厉。",
+        "",
+        "",
+        "",
+        0.35
+      ]
+    },
+    {
+      "id": 3,
+      "type": "ScenepondImageGenerateEdit",
+      "pos": [860, 120],
+      "size": [360, 260],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "reference_images",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 2
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 5,
+          "widget": {
+            "name": "prompt"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [7],
+          "slot_index": 0
+        },
+        {
+          "name": "image_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ScenepondImageGenerateEdit"
+      },
+      "widgets_values": [
+        "bytedance/seedream/v5.5/text-to-image",
+        "",
+        "1K",
+        "9:16",
+        "",
+        "",
+        "",
+        "{}"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "ScenepondImageToVideo",
+      "pos": [1260, 120],
+      "size": [380, 520],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": 7
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 3
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 6,
+          "widget": {
+            "name": "prompt"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "preview_frames",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "links": [8],
+          "slot_index": 2
+        },
+        {
+          "name": "video_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "第 1 镜：首帧转 5s 有声短剧镜头 (Seedance 2.5 JS 主力线路)",
+      "properties": {
+        "Node name for S&R": "ScenepondImageToVideo"
+      },
+      "widgets_values": [
+        "scenepond-js/seedance-2.5/image-to-video",
+        "",
+        "9:16",
+        "720p",
+        5,
+        true,
+        "",
+        "",
+        "",
+        "",
+        -1,
+        16,
+        "{}"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "ScenepondImageToVideo",
+      "pos": [1690, 120],
+      "size": [380, 520],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": 8
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "preview_frames",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "video_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "第 2 镜：自动无缝续接上一镜尾帧 (HappyWan 45s超低价长镜头可选)",
+      "properties": {
+        "Node name for S&R": "ScenepondImageToVideo"
+      },
+      "widgets_values": [
+        "scenepond-js/seedance-2.5/image-to-video",
+        "镜头急速拉远转为高空俯拍，蓝色怀表爆发出环状粒子光波推开雨水，女主转身冲入霓虹深巷，震撼低频音效。",
+        "9:16",
+        "720p",
+        5,
+        true,
+        "",
+        "",
+        "",
+        "",
+        -1,
+        16,
+        "{}"
+      ]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "SCENEPOND_CONFIG"],
+    [2, 1, 0, 3, 1, "SCENEPOND_CONFIG"],
+    [3, 1, 0, 4, 2, "SCENEPOND_CONFIG"],
+    [4, 1, 0, 5, 2, "SCENEPOND_CONFIG"],
+    [5, 2, 0, 3, 2, "STRING"],
+    [6, 2, 1, 4, 3, "STRING"],
+    [7, 3, 0, 4, 0, "IMAGE"],
+    [8, 4, 2, 5, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Scenepond 漫剧工作室流水线：中文剧本 → 角色首帧 → 多镜头无缝尾帧续接 (试片满意后将 480p 改为 1080p 出成片)",
+      "bounding": [40, 40, 2060, 640],
+      "color": "#2a4365",
+      "font_size": 22
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -1,0 +1,217 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ScenepondConfig",
+      "pos": [60, 100],
+      "size": [340, 178],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "links": [1],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ScenepondConfig"
+      },
+      "widgets_values": [
+        "",
+        "https://open.scenepond.ai",
+        0,
+        3.0,
+        900
+      ]
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [60, 310],
+      "size": [320, 314],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [2],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "title": "角色 A 设定图 (图1)",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "character_a.png",
+        "image"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "LoadImage",
+      "pos": [410, 310],
+      "size": [320, 314],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [3],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "title": "角色 B 设定图 (图2)",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "character_b.png",
+        "image"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [760, 310],
+      "size": [320, 314],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [4],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "title": "固定场景/核心道具参考图 (图3)",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "scene_bg.png",
+        "image"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "ScenepondReferenceToVideo",
+      "pos": [1130, 120],
+      "size": [420, 560],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "character_ref_1",
+          "type": "IMAGE",
+          "link": 2
+        },
+        {
+          "name": "character_ref_2",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "name": "scene_or_prop_ref",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "preview_frames",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "video_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "多模态参考生视频 (双人对手戏 + 角色五官服装锁死)",
+      "properties": {
+        "Node name for S&R": "ScenepondReferenceToVideo"
+      },
+      "widgets_values": [
+        "scenepond-js/seedance-2.5/reference-to-video",
+        "图1的女主与图2的男主站在图3的古风庭院灯笼下相对而立，图1女主将手中信笺递给图2男主，微风吹动发丝与衣袂，电影级双人中景推近，同步环境风声与脚步声。",
+        "9:16",
+        "720p",
+        5,
+        true,
+        "",
+        "",
+        "",
+        "",
+        "",
+        16,
+        "{}"
+      ]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 5, 3, "SCENEPOND_CONFIG"],
+    [2, 2, 0, 5, 0, "IMAGE"],
+    [3, 3, 0, 5, 1, "IMAGE"],
+    [4, 4, 0, 5, 2, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Scenepond 漫剧多角色一致性工作流：本地上传角色A + 角色B + 场景图 → 一键双人对手戏有声成片",
+      "bounding": [40, 30, 1540, 680],
+      "color": "#44337a",
+      "font_size": 22
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

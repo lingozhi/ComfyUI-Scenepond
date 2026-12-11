@@ -1,0 +1,295 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ScenepondConfig",
+      "pos": [60, 120],
+      "size": [340, 178],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "links": [1, 2, 3],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ScenepondConfig"
+      },
+      "widgets_values": [
+        "",
+        "https://open.scenepond.ai",
+        0,
+        3.0,
+        900
+      ]
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [60, 340],
+      "size": [340, 314],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [4],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "title": "上传商品白底图 / 实拍图 (无需外部图床)",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "example.png",
+        "image"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "ScenepondStoryboardDirector",
+      "pos": [440, 120],
+      "size": [380, 240],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image_prompt",
+          "type": "STRING",
+          "links": [5],
+          "slot_index": 0
+        },
+        {
+          "name": "video_prompt",
+          "type": "STRING",
+          "links": [6],
+          "slot_index": 1
+        },
+        {
+          "name": "director_notes",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ScenepondStoryboardDirector"
+      },
+      "widgets_values": [
+        "电商卖点视觉导演 (E-Commerce SKU Visual Director)",
+        "deepseek-flash",
+        "商品：琥珀木质调无火香薰精油玻璃瓶；核心卖点：天然植物萃取、法式复古浮雕瓶身、秋冬卧室松弛感；投放平台：抖音商城 & 天猫主图视频（9:16 竖屏）。",
+        "",
+        "",
+        "",
+        0.3
+      ]
+    },
+    {
+      "id": 4,
+      "type": "ScenepondImageGenerateEdit",
+      "pos": [860, 120],
+      "size": [380, 280],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "reference_images",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 2
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 5,
+          "widget": {
+            "name": "prompt"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [7, 8],
+          "slot_index": 0
+        },
+        {
+          "name": "image_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "白底图保真换场景 (测款用 1K，爆款改 4K)",
+      "properties": {
+        "Node name for S&R": "ScenepondImageGenerateEdit"
+      },
+      "widgets_values": [
+        "google/nano-banana-3/edit",
+        "",
+        "1K",
+        "9:16",
+        "",
+        "",
+        "",
+        "{}"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "SaveImage",
+      "pos": [860, 440],
+      "size": [380, 270],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "title": "保存精修电商场景主图",
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "scenepond_sku_hero"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "ScenepondImageToVideo",
+      "pos": [1280, 120],
+      "size": [400, 540],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": 7
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 3
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 6,
+          "widget": {
+            "name": "prompt"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "preview_frames",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "video_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "生成 5 秒高转化商品主图动态视频",
+      "properties": {
+        "Node name for S&R": "ScenepondImageToVideo"
+      },
+      "widgets_values": [
+        "scenepond-js/seedance-2.5/image-to-video",
+        "",
+        "9:16",
+        "720p",
+        5,
+        true,
+        "",
+        "",
+        "",
+        "",
+        -1,
+        16,
+        "{}"
+      ]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 3, 0, "SCENEPOND_CONFIG"],
+    [2, 1, 0, 4, 1, "SCENEPOND_CONFIG"],
+    [3, 1, 0, 6, 2, "SCENEPOND_CONFIG"],
+    [4, 2, 0, 4, 0, "IMAGE"],
+    [5, 3, 0, 4, 2, "STRING"],
+    [6, 3, 1, 6, 3, "STRING"],
+    [7, 4, 0, 6, 0, "IMAGE"],
+    [8, 4, 0, 5, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Scenepond 电商工作室流水线：商品白底图 → 100%保真换场景主图 (1K/4K) → 5秒动态主图视频",
+      "bounding": [40, 40, 1680, 700],
+      "color": "#22543d",
+      "font_size": 22
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

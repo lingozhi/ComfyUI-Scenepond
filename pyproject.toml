@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comfyui-scenepond"
+version = "0.1.0"
+description = "Official ComfyUI video, keyframe image, and script-director nodes for Scenepond API — built for AI short-drama (漫剧) and e-commerce studios."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.28.0",
+    "Pillow>=9.5.0",
+    "numpy>=1.24.0",
+]
+keywords = ["comfyui", "scenepond", "seedance", "wan", "video-generation", "short-drama", "ecommerce"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+[project.urls]
+Homepage = "https://open.scenepond.ai"
+Repository = "https://github.com/lingozhi/ComfyUI-Scenepond"
+
+[tool.comfy]
+PublisherId = "scenepond"
+DisplayName = "ComfyUI-Scenepond (漫剧/电商视频工作站)"
+Icon = "https://open.scenepond.ai/icon.svg"
