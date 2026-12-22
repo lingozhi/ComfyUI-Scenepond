@@ -84,7 +84,7 @@ def extract_video_preview_and_last_frame(
     """Extracts (preview_frames_tensor [N, H, W, 3], last_frame_tensor [1, H, W, 3]) from an MP4 file.
 
     `last_frame` is always the exact final decoded frame of the clip so comic-drama
-    (漫剧) studios can wire Shot N's `last_frame` directly into Shot N+1's `first_frame`.
+    studios can wire Shot N's `last_frame` directly into Shot N+1's `first_frame`.
     """
     sample_cap = max(1, int(max_preview_frames))
     rgb_frames = (

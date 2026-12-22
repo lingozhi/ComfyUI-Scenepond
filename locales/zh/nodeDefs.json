@@ -1,0 +1,434 @@
+{
+  "ScenepondConfig": {
+    "display_name": "Scenepond API 配置",
+    "description": "统一配置 Scenepond API Key、单次任务预扣额度熔断保护与轮询超时设置。",
+    "inputs": {
+      "api_key": {
+        "name": "API 密钥",
+        "tooltip": "填入 sk-... 密钥；留空则自动读取环境变量 SCENEPOND_API_KEY 或本地 scenepond_config.json"
+      },
+      "max_reservation_quota": {
+        "name": "单次最大预扣额度",
+        "tooltip": "单次任务最大预扣额度熔断保护（0 表示不限制）"
+      },
+      "poll_interval_sec": {
+        "name": "轮询间隔 (秒)",
+        "tooltip": "查询云端任务状态的轮询秒数"
+      },
+      "timeout_sec": {
+        "name": "超时时间 (秒)",
+        "tooltip": "单次任务本地等待超时秒数"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "配置"
+      }
+    }
+  },
+  "ScenepondTextToVideo": {
+    "display_name": "Scenepond 文生视频",
+    "description": "支持 Seedance 2.5、Kling 4.5 KS 低价线与 HappyWan 45 秒一镜到底原生有声文生视频。",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "prompt": {
+        "name": "提示词"
+      },
+      "aspect_ratio": {
+        "name": "画面比例"
+      },
+      "resolution": {
+        "name": "分辨率"
+      },
+      "duration": {
+        "name": "时长 (秒)",
+        "tooltip": "Seedance 2.5 支持 4-30 秒；Kling 4.5 KS 与 HappyWan 最长支持 45 秒原生有声视频"
+      },
+      "generate_audio": {
+        "name": "生成原生音频"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "custom_model_id": {
+        "name": "自定义模型 ID"
+      },
+      "seed": {
+        "name": "随机种子"
+      },
+      "preview_frame_count": {
+        "name": "预览抽帧数"
+      },
+      "extra_parameters_json": {
+        "name": "扩展参数 JSON"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "视频路径"
+      },
+      "1": {
+        "name": "预览帧序列"
+      },
+      "2": {
+        "name": "尾帧图像"
+      },
+      "3": {
+        "name": "视频地址"
+      },
+      "4": {
+        "name": "任务 ID"
+      }
+    }
+  },
+  "ScenepondImageToVideo": {
+    "display_name": "Scenepond 首尾帧图生视频",
+    "description": "首帧/首尾帧控场生视频：适合漫剧多镜头尾帧接力、九宫格直出大片与电商商品动态主图视频。",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "prompt": {
+        "name": "提示词"
+      },
+      "aspect_ratio": {
+        "name": "画面比例"
+      },
+      "resolution": {
+        "name": "分辨率"
+      },
+      "duration": {
+        "name": "时长 (秒)"
+      },
+      "generate_audio": {
+        "name": "生成原生音频"
+      },
+      "first_frame": {
+        "name": "首帧图像"
+      },
+      "last_frame": {
+        "name": "尾帧图像"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "first_frame_url": {
+        "name": "首帧 URL"
+      },
+      "last_frame_url": {
+        "name": "尾帧 URL"
+      },
+      "custom_model_id": {
+        "name": "自定义模型 ID"
+      },
+      "seed": {
+        "name": "随机种子"
+      },
+      "preview_frame_count": {
+        "name": "预览抽帧数"
+      },
+      "extra_parameters_json": {
+        "name": "扩展参数 JSON"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "视频路径"
+      },
+      "1": {
+        "name": "预览帧序列"
+      },
+      "2": {
+        "name": "尾帧图像"
+      },
+      "3": {
+        "name": "视频地址"
+      },
+      "4": {
+        "name": "任务 ID"
+      }
+    }
+  },
+  "ScenepondReferenceToVideo": {
+    "display_name": "Scenepond 多模态参考生视频",
+    "description": "同时输入多个角色设定图、场景道具图、动作参考视频与参考音频，跨镜头保持人物五官与服装一致。",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "prompt": {
+        "name": "提示词"
+      },
+      "aspect_ratio": {
+        "name": "画面比例"
+      },
+      "resolution": {
+        "name": "分辨率"
+      },
+      "duration": {
+        "name": "时长 (秒)"
+      },
+      "generate_audio": {
+        "name": "生成原生音频"
+      },
+      "character_ref_1": {
+        "name": "角色参考图 1"
+      },
+      "character_ref_2": {
+        "name": "角色参考图 2"
+      },
+      "scene_or_prop_ref": {
+        "name": "场景或道具参考图"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "extra_image_urls": {
+        "name": "更多参考图 URL"
+      },
+      "reference_video_urls": {
+        "name": "参考视频 URL"
+      },
+      "reference_audio_urls": {
+        "name": "参考音频 URL"
+      },
+      "custom_model_id": {
+        "name": "自定义模型 ID"
+      },
+      "preview_frame_count": {
+        "name": "预览抽帧数"
+      },
+      "extra_parameters_json": {
+        "name": "扩展参数 JSON"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "视频路径"
+      },
+      "1": {
+        "name": "预览帧序列"
+      },
+      "2": {
+        "name": "尾帧图像"
+      },
+      "3": {
+        "name": "视频地址"
+      },
+      "4": {
+        "name": "任务 ID"
+      }
+    }
+  },
+  "ScenepondVideoEdit": {
+    "display_name": "Scenepond 视频风格与角色重绘",
+    "description": "基于 Seedance 2.5 Video Edit 对已有视频进行风格转换、光影重绘或角色替换。",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "source_video_url": {
+        "name": "原视频 HTTPS URL"
+      },
+      "prompt": {
+        "name": "编辑提示词"
+      },
+      "resolution": {
+        "name": "分辨率"
+      },
+      "generate_audio": {
+        "name": "生成原生音频"
+      },
+      "reference_image": {
+        "name": "参考图像"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "custom_model_id": {
+        "name": "自定义模型 ID"
+      },
+      "preview_frame_count": {
+        "name": "预览抽帧数"
+      },
+      "extra_parameters_json": {
+        "name": "扩展参数 JSON"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "视频路径"
+      },
+      "1": {
+        "name": "预览帧序列"
+      },
+      "2": {
+        "name": "尾帧图像"
+      },
+      "3": {
+        "name": "视频地址"
+      },
+      "4": {
+        "name": "任务 ID"
+      }
+    }
+  },
+  "ScenepondImageGenerateEdit": {
+    "display_name": "Scenepond 关键帧生图与商品换场景",
+    "description": "漫剧角色分镜关键帧生成与 1K/2K/4K 电商商品白底图保真换场景精修（Nano Banana 3、Seedream 5.5、GPT Image 2.6）。",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "prompt": {
+        "name": "提示词"
+      },
+      "resolution": {
+        "name": "分辨率"
+      },
+      "aspect_ratio": {
+        "name": "画面比例"
+      },
+      "reference_images": {
+        "name": "参考图像"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "reference_image_urls": {
+        "name": "参考图 URL"
+      },
+      "custom_model_id": {
+        "name": "自定义模型 ID"
+      },
+      "extra_parameters_json": {
+        "name": "扩展参数 JSON"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "图像"
+      },
+      "1": {
+        "name": "图像地址"
+      },
+      "2": {
+        "name": "任务 ID"
+      }
+    }
+  },
+  "ScenepondStoryboardDirector": {
+    "display_name": "Scenepond AI 分镜与卖点导演",
+    "description": "复用同一 Scenepond 余额将剧情梗概或商品卖点自动拆解为首帧画面提示词与动态视频运镜提示词。",
+    "inputs": {
+      "preset": {
+        "name": "导演预设"
+      },
+      "chat_model": {
+        "name": "对话模型",
+        "tooltip": "用于撰写提示词的高性价比对话模型（如 deepseek-flash、deepseek-v4-pro、gpt-6-sol）"
+      },
+      "story_or_sku_brief": {
+        "name": "剧情或商品简报"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "custom_chat_model": {
+        "name": "自定义对话模型 ID"
+      },
+      "custom_system_prompt": {
+        "name": "自定义系统提示词"
+      },
+      "temperature": {
+        "name": "随机度 (Temperature)"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "首帧画面提示词"
+      },
+      "1": {
+        "name": "动态视频提示词"
+      },
+      "2": {
+        "name": "导演备注"
+      }
+    }
+  },
+  "ScenepondResumeTask": {
+    "display_name": "Scenepond 免费取回与恢复任务",
+    "description": "粘贴已有 task_id 免费查询云端进度并下载 14 天有效期内的视频或图片，绝不重复扣费。",
+    "inputs": {
+      "task_id": {
+        "name": "任务 ID"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      },
+      "preview_frame_count": {
+        "name": "预览抽帧数"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "媒体文件路径"
+      },
+      "1": {
+        "name": "预览帧或图像"
+      },
+      "2": {
+        "name": "尾帧图像"
+      },
+      "3": {
+        "name": "成品地址"
+      },
+      "4": {
+        "name": "任务 ID"
+      }
+    }
+  },
+  "ScenepondUploadImage": {
+    "display_name": "Scenepond 免费上传参考图",
+    "description": "将本地 ComfyUI 图像上传至 Scenepond 免费输入存储，输出 scenepond-input://<uuid> 供多镜头复用。",
+    "inputs": {
+      "image": {
+        "name": "图像"
+      },
+      "config": {
+        "name": "配置"
+      },
+      "api_key": {
+        "name": "API 密钥"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "参考图 URI"
+      }
+    }
+  }
+}

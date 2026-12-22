@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-scenepond"
-version = "0.1.0"
-description = "Official ComfyUI video, keyframe image, and script-director nodes for Scenepond API — built for AI short-drama (漫剧) and e-commerce studios."
+version = "0.2.0"
+description = "Official ComfyUI video, keyframe image, and script-director nodes for Scenepond API — built for AI short-drama and e-commerce studios."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -27,7 +27,10 @@ classifiers = [
 Homepage = "https://open.scenepond.ai"
 Repository = "https://github.com/lingozhi/ComfyUI-Scenepond"
 
+[tool.setuptools]
+py-modules = ["nodes", "scenepond_client", "media_utils"]
+
 [tool.comfy]
 PublisherId = "scenepond"
-DisplayName = "ComfyUI-Scenepond (漫剧/电商视频工作站)"
+DisplayName = "ComfyUI-Scenepond"
 Icon = "https://open.scenepond.ai/icon.svg"

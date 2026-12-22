@@ -9,11 +9,27 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse
 
 import requests
 
 DEFAULT_BASE_URL = "https://open.scenepond.ai"
+OFFICIAL_API_HOSTS: frozenset[str] = frozenset(
+    {
+        "open.scenepond.ai",
+        "api.scenepond.ai",
+    }
+)
+OFFICIAL_MEDIA_HOSTS: frozenset[str] = frozenset(
+    {
+        "open.scenepond.ai",
+        "api.scenepond.ai",
+        "media.scenepond.ai",
+    }
+)
+MAX_ARTIFACT_REDIRECTS = 5
+REDIRECT_STATUS_CODES = (301, 302, 303, 307, 308)
+
 IDEMPOTENCY_KEY_PATTERN = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
 PLACEHOLDER_KEYS = {
     "",
@@ -50,6 +66,94 @@ class ScenepondAPIError(RuntimeError):
         self.charged = charged
 
 
+def normalize_base_url(base_url: str | None) -> str:
+    """Validates and normalizes the Scenepond API root strictly to official HTTPS hosts."""
+    cleaned = (base_url or DEFAULT_BASE_URL).strip().rstrip("/")
+    if not cleaned:
+        cleaned = DEFAULT_BASE_URL
+    if cleaned.endswith("/v1"):
+        cleaned = cleaned[:-3].rstrip("/")
+    parsed = urlparse(cleaned)
+    hostname = (parsed.hostname or "").lower()
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"Invalid Scenepond base_url port: {base_url!r}") from exc
+
+    if (
+        parsed.scheme != "https"
+        or not hostname
+        or hostname not in OFFICIAL_API_HOSTS
+        or port not in (None, 443)
+        or parsed.username
+        or parsed.password
+        or parsed.path not in ("", "/")
+        or parsed.params
+        or parsed.query
+        or parsed.fragment
+    ):
+        allowed = ", ".join(sorted(OFFICIAL_API_HOSTS))
+        raise ValueError(
+            f"Untrusted or invalid Scenepond base_url {base_url!r}; "
+            f"only official HTTPS hosts ({allowed}) are permitted."
+        )
+    return f"https://{hostname}"
+
+
+def validate_artifact_download_url(
+    url: str,
+    *,
+    base_url: str = DEFAULT_BASE_URL,
+) -> str:
+    """Ensures an artifact or redirect URL points exclusively to official Scenepond HTTPS hosts."""
+    raw = (url or "").strip()
+    if not raw:
+        raise ScenepondAPIError(
+            "Artifact download URL is empty.",
+            code="invalid_artifact_url",
+        )
+    if raw.startswith("/") and not raw.startswith("//"):
+        norm_base = normalize_base_url(base_url)
+        raw = f"{norm_base}{raw}"
+
+    parsed = urlparse(raw)
+    hostname = (parsed.hostname or "").lower()
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ScenepondAPIError(
+            f"Invalid port in artifact URL: {url!r}",
+            code="untrusted_artifact_host",
+        ) from exc
+
+    if (
+        parsed.scheme != "https"
+        or not hostname
+        or hostname not in OFFICIAL_MEDIA_HOSTS
+        or port not in (None, 443)
+        or parsed.username
+        or parsed.password
+        or not parsed.path.startswith("/")
+    ):
+        allowed = ", ".join(sorted(OFFICIAL_MEDIA_HOSTS))
+        raise ScenepondAPIError(
+            f"Refusing to download artifact from untrusted URL {raw!r}; "
+            f"only official HTTPS hosts ({allowed}) are allowed.",
+            code="untrusted_artifact_host",
+        )
+    return raw
+
+
+def _safe_error_message(payload: dict[str, Any], status_code: int) -> str:
+    """Extracts structured JSON error text without echoing arbitrary upstream response bodies."""
+    err_obj = payload.get("error") if isinstance(payload.get("error"), dict) else {}
+    raw_msg = err_obj.get("message") or payload.get("message")
+    if isinstance(raw_msg, str) and raw_msg.strip():
+        cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", raw_msg.strip())
+        return cleaned[:300]
+    return f"HTTP {status_code}"
+
+
 @dataclass(frozen=True)
 class ScenepondConnectionConfig:
     api_key: str
@@ -58,28 +162,23 @@ class ScenepondConnectionConfig:
     poll_interval_sec: float = 4.0
     timeout_sec: float = 900.0
 
-
-def normalize_base_url(base_url: str | None) -> str:
-    cleaned = (base_url or DEFAULT_BASE_URL).strip().rstrip("/")
-    if not cleaned:
-        cleaned = DEFAULT_BASE_URL
-    if cleaned.endswith("/v1"):
-        cleaned = cleaned[:-3].rstrip("/")
-    parsed = urlparse(cleaned)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError(f"Invalid Scenepond base_url: {base_url!r}")
-    return cleaned
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "base_url", normalize_base_url(self.base_url))
 
 
 def fetch_live_pricing_schemas(
-    base_url: str = DEFAULT_BASE_URL,
+    base_url: str | None = None,
     *,
     session: requests.Session | None = None,
     timeout_sec: float = 2.5,
     force_refresh: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """Fetches public scenepond-task model schemas from GET /api/pricing with graceful offline fallback."""
-    norm_url = normalize_base_url(base_url)
+    try:
+        norm_url = normalize_base_url(base_url)
+    except ValueError:
+        return {}
+
     now = time.monotonic()
     if not force_refresh and norm_url in _PRICING_SCHEMA_CACHE:
         cached_at, schemas = _PRICING_SCHEMA_CACHE[norm_url]
@@ -90,7 +189,8 @@ def fetch_live_pricing_schemas(
     try:
         resp = http.get(
             f"{norm_url}/api/pricing",
-            headers={"Accept": "application/json", "User-Agent": "ComfyUI-Scenepond/0.1.0"},
+            headers={"Accept": "application/json", "User-Agent": "ComfyUI-Scenepond/0.2.0"},
+            allow_redirects=False,
             timeout=timeout_sec,
         )
         if resp.status_code != 200:
@@ -120,18 +220,38 @@ def fetch_live_pricing_schemas(
         return _PRICING_SCHEMA_CACHE.get(norm_url, (0.0, {}))[1]
 
 
+def resolve_operator_base_url(config_file: Path | None = None) -> str:
+    """Reads the API root exclusively from local operator settings (env or scenepond_config.json)
+    and enforces the official HTTPS host allowlist. Workflow graphs cannot override the API host.
+    """
+    env_url = os.environ.get("SCENEPOND_BASE_URL", "").strip()
+    if env_url:
+        return normalize_base_url(env_url)
+
+    cfg_path = config_file or (Path(__file__).resolve().parent / "scenepond_config.json")
+    if cfg_path.is_file():
+        try:
+            loaded = json.loads(cfg_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                file_url = str(loaded.get("base_url", "")).strip()
+                if file_url:
+                    return normalize_base_url(file_url)
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    return DEFAULT_BASE_URL
+
+
 def resolve_connection_config(
     *,
     config: ScenepondConnectionConfig | None = None,
     api_key: str = "",
-    base_url: str = "",
     max_reservation: int = 0,
     poll_interval_sec: float = 4.0,
     timeout_sec: float = 900.0,
     config_file: Path | None = None,
 ) -> ScenepondConnectionConfig:
     resolved_key = api_key.strip()
-    resolved_url = base_url.strip()
     resolved_max_res = max_reservation
     resolved_poll = poll_interval_sec
     resolved_timeout = timeout_sec
@@ -139,8 +259,6 @@ def resolve_connection_config(
     if config is not None:
         if resolved_key in PLACEHOLDER_KEYS:
             resolved_key = config.api_key.strip()
-        if not resolved_url:
-            resolved_url = config.base_url
         if resolved_max_res <= 0:
             resolved_max_res = config.max_reservation
         if poll_interval_sec == 4.0:
@@ -167,18 +285,16 @@ def resolve_connection_config(
         if file_key not in PLACEHOLDER_KEYS:
             resolved_key = file_key
 
-    if not resolved_url:
-        resolved_url = (
-            os.environ.get("SCENEPOND_BASE_URL", "").strip()
-            or str(file_data.get("base_url", "")).strip()
-            or DEFAULT_BASE_URL
-        )
+    resolved_url = (
+        config.base_url
+        if config is not None
+        else resolve_operator_base_url(config_file=cfg_path)
+    )
 
     if resolved_key in PLACEHOLDER_KEYS:
         raise ScenepondAPIError(
-            "未配置 Scenepond API Key / Missing Scenepond API Key. "
-            "请在节点中输入 api_key、连接 Scenepond API Config 节点、设置环境变量 SCENEPOND_API_KEY，"
-            "或在插件目录创建 scenepond_config.json。"
+            "Missing Scenepond API key. Enter api_key on the node, connect Scenepond API Config, "
+            "set SCENEPOND_API_KEY, or create scenepond_config.json in the custom node directory."
         )
 
     return ScenepondConnectionConfig(
@@ -218,13 +334,15 @@ class ScenepondClient:
         *,
         session: requests.Session | None = None,
     ) -> None:
+        # Enforce official host allowlist even if config was constructed weirdly.
+        normalize_base_url(config.base_url)
         self.config = config
         self.session = session or requests.Session()
 
     def _auth_headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
         headers = {
             "Authorization": f"Bearer {self.config.api_key}",
-            "User-Agent": "ComfyUI-Scenepond/0.1.0",
+            "User-Agent": "ComfyUI-Scenepond/0.2.0",
         }
         if extra:
             headers.update(extra)
@@ -257,20 +375,20 @@ class ScenepondClient:
                 return cached_ref
 
         url = f"{self.config.base_url}/v1/media/images"
-        # Scenepond strictly requires a single multipart file part named "file" with no extra fields;
-        # requests generates multipart/form-data; boundary=... automatically.
+        # Scenepond strictly requires a single multipart file part named "file" with no extra fields.
         resp = self.session.post(
             url,
             headers=self._auth_headers(),
             files={"file": (filename, png_bytes, "image/png")},
+            allow_redirects=False,
             timeout=(10.0, 90.0),
         )
         payload = self._decode_json(resp)
         if resp.status_code not in (200, 201) or not payload.get("success"):
             code = payload.get("code") or (payload.get("error") or {}).get("code")
-            msg = payload.get("message") or (payload.get("error") or {}).get("message") or resp.text
+            msg = _safe_error_message(payload, resp.status_code)
             raise ScenepondAPIError(
-                f"上传参考图失败 / Reference image upload failed (HTTP {resp.status_code}, code={code}): {msg}",
+                f"Reference image upload failed (HTTP {resp.status_code}, code={code}): {msg}",
                 status_code=resp.status_code,
                 code=code,
             )
@@ -279,7 +397,7 @@ class ScenepondClient:
         reference = str(data.get("reference", "")).strip()
         if not reference.startswith("scenepond-input://"):
             raise ScenepondAPIError(
-                f"Unexpected /v1/media/images response without scenepond-input:// reference: {payload}"
+                "Unexpected /v1/media/images response without scenepond-input:// reference."
             )
         expires_at = int(data.get("expires_at") or 0)
         if use_cache:
@@ -313,7 +431,6 @@ class ScenepondClient:
             recovery_key = f"sp_comfy_{uuid.uuid4().hex}"
             headers["Idempotency-Key"] = recovery_key
 
-        # Top-level body strictly admits only model, parameters, and optional callback_url.
         body: dict[str, Any] = {
             "model": model_clean,
             "parameters": parameters,
@@ -327,6 +444,7 @@ class ScenepondClient:
                 url,
                 headers=headers,
                 data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                allow_redirects=False,
                 timeout=(10.0, 45.0),
             )
         except (requests.Timeout, requests.ConnectionError) as exc:
@@ -335,23 +453,23 @@ class ScenepondClient:
                 if recovered is not None:
                     return recovered
             recovery_hint = (
-                f" Idempotency-Key={recovery_key} (可通过凭据或后台任务列表核对)"
+                f" Idempotency-Key={recovery_key} (check receipt or console task history)"
                 if recovery_key
                 else ""
             )
             raise ScenepondAPIError(
-                "POST /v1/tasks 网络超时，为防止重复扣费已停止自动重提。"
-                f"请先在 Scenepond 控制台检查任务是否已创建。{recovery_hint} ({exc})"
+                "POST /v1/tasks timed out; auto-resubmit disabled to prevent duplicate charges. "
+                f"Check your Scenepond console task list before retrying.{recovery_hint}"
             ) from exc
 
         raw_payload = self._decode_json(resp)
         if resp.status_code not in (200, 201, 202):
             err_obj = raw_payload.get("error") if isinstance(raw_payload.get("error"), dict) else {}
             code = err_obj.get("code") or raw_payload.get("code")
-            msg = err_obj.get("message") or raw_payload.get("message") or resp.text
+            msg = _safe_error_message(raw_payload, resp.status_code)
             retryable = err_obj.get("retryable")
             raise ScenepondAPIError(
-                f"提交生成任务失败 / Task submission failed (HTTP {resp.status_code}, code={code}): {msg}",
+                f"Task submission failed (HTTP {resp.status_code}, code={code}): {msg}",
                 status_code=resp.status_code,
                 code=code,
                 retryable=retryable if isinstance(retryable, bool) else None,
@@ -359,7 +477,7 @@ class ScenepondClient:
 
         payload = _extract_task_object(raw_payload)
         if not payload.get("task_id"):
-            raise ScenepondAPIError(f"POST /v1/tasks response missing task_id: {raw_payload}")
+            raise ScenepondAPIError("POST /v1/tasks response did not include a task_id.")
         return payload
 
     def try_recover_receipt(
@@ -375,7 +493,12 @@ class ScenepondClient:
         url = f"{self.config.base_url}/v1/tasks/receipts/{quote(idempotency_key, safe='')}"
         for attempt in range(attempts):
             try:
-                resp = self.session.get(url, headers=self._auth_headers(), timeout=(10.0, 20.0))
+                resp = self.session.get(
+                    url,
+                    headers=self._auth_headers(),
+                    allow_redirects=False,
+                    timeout=(10.0, 20.0),
+                )
                 if resp.status_code == 200:
                     payload = _extract_task_object(self._decode_json(resp))
                     if payload.get("task_id"):
@@ -393,14 +516,19 @@ class ScenepondClient:
         if not clean_id:
             raise ValueError("task_id is required")
         url = f"{self.config.base_url}/v1/tasks/{quote(clean_id, safe='')}"
-        resp = self.session.get(url, headers=self._auth_headers(), timeout=(10.0, 30.0))
+        resp = self.session.get(
+            url,
+            headers=self._auth_headers(),
+            allow_redirects=False,
+            timeout=(10.0, 30.0),
+        )
         raw_payload = self._decode_json(resp)
         if resp.status_code != 200:
             err_obj = raw_payload.get("error") if isinstance(raw_payload.get("error"), dict) else {}
             code = err_obj.get("code") or raw_payload.get("code")
-            msg = err_obj.get("message") or raw_payload.get("message") or resp.text
+            msg = _safe_error_message(raw_payload, resp.status_code)
             raise ScenepondAPIError(
-                f"查询任务状态失败 / Failed to query task {clean_id} (HTTP {resp.status_code}): {msg}",
+                f"Failed to query task {clean_id} (HTTP {resp.status_code}): {msg}",
                 status_code=resp.status_code,
                 code=code,
                 task_id=clean_id,
@@ -427,7 +555,8 @@ class ScenepondClient:
                     check_interrupt()
                 except BaseException:
                     print(
-                        f"[ComfyUI-Scenepond] 本地轮询已取消。任务仍在云端运行，稍后可用 Scenepond Fetch / Resume Task 节点免费取回结果: task_id={task_id}"
+                        f"[ComfyUI-Scenepond] Local polling interrupted. The task continues running in the cloud; "
+                        f"use the Scenepond Fetch / Resume Task node to retrieve results for free: task_id={task_id}"
                     )
                     raise
 
@@ -463,7 +592,8 @@ class ScenepondClient:
                     logged_attention_code = att_code
                     att_msg = str(attention.get("message") or "")
                     print(
-                        f"[ComfyUI-Scenepond] task_id={task_id} 状态提示 ({att_code}): {att_msg} — 继续安全等待，绝不重发扣费请求。"
+                        f"[ComfyUI-Scenepond] task_id={task_id} notice ({att_code}): {att_msg} — "
+                        "continuing safe polling without resubmitting paid requests."
                     )
 
             if on_progress is not None:
@@ -480,22 +610,21 @@ class ScenepondClient:
                 charged = err_obj.get("charged")
                 charge_note = ""
                 if charged is False:
-                    charge_note = " [未扣费 / Not charged]"
+                    charge_note = " [Not charged]"
                 elif charged is True:
-                    charge_note = " [已计费 / Charged]"
+                    charge_note = " [Charged]"
                 raise ScenepondAPIError(
-                    f"任务生成失败 / Task {task_id} failed ({code}){charge_note}: {msg}",
+                    f"Task {task_id} failed ({code}){charge_note}: {msg}",
                     code=code,
                     task_id=task_id,
                     retryable=retryable if isinstance(retryable, bool) else None,
                     charged=charged if isinstance(charged, bool) else None,
                 )
 
-            # Non-terminal states include submitting, queued, processing
             if time.monotonic() >= deadline:
                 raise ScenepondAPIError(
-                    f"等待任务超时 ({self.config.timeout_sec:.0f}s, 当前状态={status})。请勿盲目重提！"
-                    f"可复制 task_id={task_id} 到 Scenepond Fetch / Resume Task 节点继续免费获取结果。",
+                    f"Timed out waiting for task ({self.config.timeout_sec:.0f}s, status={status}). "
+                    f"Do not blindly resubmit! Paste task_id={task_id} into Scenepond Fetch / Resume Task to retrieve results for free.",
                     code="poll_timeout",
                     task_id=task_id,
                 )
@@ -506,14 +635,19 @@ class ScenepondClient:
     def list_artifacts(self, task_id: str) -> list[dict[str, Any]]:
         clean_id = task_id.strip()
         url = f"{self.config.base_url}/v1/tasks/{quote(clean_id, safe='')}/artifacts"
-        resp = self.session.get(url, headers=self._auth_headers(), timeout=(10.0, 30.0))
+        resp = self.session.get(
+            url,
+            headers=self._auth_headers(),
+            allow_redirects=False,
+            timeout=(10.0, 30.0),
+        )
         payload = self._decode_json(resp)
         if resp.status_code != 200:
             err_obj = payload.get("error") if isinstance(payload.get("error"), dict) else {}
             code = err_obj.get("code") or payload.get("code")
-            msg = err_obj.get("message") or payload.get("message") or resp.text
+            msg = _safe_error_message(payload, resp.status_code)
             raise ScenepondAPIError(
-                f"获取成品列表失败 / Failed to list artifacts for {clean_id} (HTTP {resp.status_code}): {msg}",
+                f"Failed to list artifacts for {clean_id} (HTTP {resp.status_code}): {msg}",
                 status_code=resp.status_code,
                 code=code,
                 task_id=clean_id,
@@ -523,60 +657,113 @@ class ScenepondClient:
             artifacts = payload["data"].get("artifacts")
         if not isinstance(artifacts, list) or not artifacts:
             legacy_url = payload.get("legacy_content_url")
-            if isinstance(legacy_url, str) and legacy_url:
-                return [{"key": "video", "type": "video", "mime_type": "video/mp4", "content_url": legacy_url}]
+            if isinstance(legacy_url, str) and legacy_url.strip():
+                validated_legacy = validate_artifact_download_url(
+                    legacy_url, base_url=self.config.base_url
+                )
+                return [
+                    {
+                        "key": "video",
+                        "type": "video",
+                        "mime_type": "video/mp4",
+                        "content_url": validated_legacy,
+                    }
+                ]
             raise ScenepondAPIError(
-                f"任务 {clean_id} 已完成但未返回可下载成品 / No artifacts returned for {clean_id}",
+                f"No downloadable artifacts returned for task {clean_id}.",
                 task_id=clean_id,
             )
-        return artifacts
+
+        validated_artifacts: list[dict[str, Any]] = []
+        for item in artifacts:
+            if not isinstance(item, dict):
+                continue
+            raw_content_url = str(item.get("content_url") or "").strip()
+            checked_url = validate_artifact_download_url(
+                raw_content_url, base_url=self.config.base_url
+            )
+            validated_artifacts.append({**item, "content_url": checked_url})
+        if not validated_artifacts:
+            raise ScenepondAPIError(
+                f"No valid downloadable artifacts returned for task {clean_id}.",
+                task_id=clean_id,
+            )
+        return validated_artifacts
 
     def download_artifact(self, content_url: str, dest_path: Path) -> Path:
-        """Downloads an artifact atomically.
+        """Downloads an artifact atomically while validating the initial URL and every redirect hop
+        against OFFICIAL_MEDIA_HOSTS.
 
-        Signed `?access=` capability URLs are fetched without Authorization first so
-        Scenepond's Media Edge 307 redirect works cleanly without cross-origin token leakage;
-        same-origin unsigned URLs (or 401/403 fallback) use Bearer authentication.
+        Signed `?access=` capability URLs omit Authorization so Scenepond's Media Edge 307 redirect
+        works without cross-origin credential exposure; same-origin unsigned URLs (or 401/403 fallback)
+        use Bearer authentication strictly on the API origin.
         """
-        raw_url = content_url.strip()
-        if raw_url.startswith("/"):
-            raw_url = f"{self.config.base_url}{raw_url}"
-
-        parsed = urlparse(raw_url)
+        current_url = validate_artifact_download_url(
+            content_url, base_url=self.config.base_url
+        )
         base_parsed = urlparse(self.config.base_url)
-        is_same_origin = parsed.scheme == base_parsed.scheme and parsed.netloc == base_parsed.netloc
-        has_signed_access = bool(parse_qs(parsed.query).get("access"))
-
-        headers = {"User-Agent": "ComfyUI-Scenepond/0.1.0"}
-        if not has_signed_access and is_same_origin:
-            headers["Authorization"] = f"Bearer {self.config.api_key}"
 
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = dest_path.with_suffix(dest_path.suffix + f".{uuid.uuid4().hex[:8]}.part")
+
+        force_same_origin_auth = False
         try:
-            resp_ctx = self.session.get(
-                raw_url,
-                headers=headers,
-                stream=True,
-                allow_redirects=True,
-                timeout=(15.0, 300.0),
-            )
-            with resp_ctx as resp:
-                if resp.status_code in (401, 403) and has_signed_access and is_same_origin:
-                    auth_headers = {
-                        "User-Agent": "ComfyUI-Scenepond/0.1.0",
-                        "Authorization": f"Bearer {self.config.api_key}",
-                    }
-                    with self.session.get(
-                        raw_url,
-                        headers=auth_headers,
-                        stream=True,
-                        allow_redirects=False,
-                        timeout=(15.0, 300.0),
-                    ) as retry_resp:
-                        self._write_stream_or_raise(retry_resp, temp_path)
-                else:
+            hops = 0
+            while True:
+                parsed = urlparse(current_url)
+                is_same_origin = (
+                    parsed.scheme == base_parsed.scheme
+                    and (parsed.hostname or "").lower() == (base_parsed.hostname or "").lower()
+                )
+                has_signed_access = bool(parse_qs(parsed.query).get("access"))
+
+                headers = {"User-Agent": "ComfyUI-Scenepond/0.2.0"}
+                if is_same_origin and (force_same_origin_auth or not has_signed_access):
+                    headers["Authorization"] = f"Bearer {self.config.api_key}"
+
+                with self.session.get(
+                    current_url,
+                    headers=headers,
+                    stream=True,
+                    allow_redirects=False,
+                    timeout=(15.0, 300.0),
+                ) as resp:
+                    if (
+                        resp.status_code in (401, 403)
+                        and hops == 0
+                        and has_signed_access
+                        and is_same_origin
+                        and not force_same_origin_auth
+                    ):
+                        force_same_origin_auth = True
+                        continue
+
+                    if resp.status_code in REDIRECT_STATUS_CODES:
+                        if hops >= MAX_ARTIFACT_REDIRECTS:
+                            raise ScenepondAPIError(
+                                f"Artifact download exceeded maximum redirects ({MAX_ARTIFACT_REDIRECTS}).",
+                                status_code=resp.status_code,
+                                code="too_many_redirects",
+                            )
+                        resp_headers = getattr(resp, "headers", None) or {}
+                        location = str(resp_headers.get("Location") or resp_headers.get("location") or "").strip()
+                        if not location:
+                            raise ScenepondAPIError(
+                                f"Artifact redirect (HTTP {resp.status_code}) missing Location header.",
+                                status_code=resp.status_code,
+                                code="invalid_redirect",
+                            )
+                        resolved_target = urljoin(current_url, location)
+                        current_url = validate_artifact_download_url(
+                            resolved_target, base_url=self.config.base_url
+                        )
+                        force_same_origin_auth = False
+                        hops += 1
+                        continue
+
                     self._write_stream_or_raise(resp, temp_path)
+                    break
+
             os.replace(temp_path, dest_path)
         finally:
             if temp_path.exists():
@@ -591,9 +778,9 @@ class ScenepondClient:
             payload = self._decode_json(resp)
             err_obj = payload.get("error") if isinstance(payload.get("error"), dict) else {}
             code = err_obj.get("code") or payload.get("code")
-            msg = err_obj.get("message") or payload.get("message") or f"HTTP {resp.status_code}"
+            msg = _safe_error_message(payload, resp.status_code)
             raise ScenepondAPIError(
-                f"下载成品失败 / Artifact download failed (HTTP {resp.status_code}, code={code}): {msg}",
+                f"Artifact download failed (HTTP {resp.status_code}, code={code}): {msg}",
                 status_code=resp.status_code,
                 code=code,
             )
@@ -623,19 +810,19 @@ class ScenepondClient:
             url,
             headers=self._auth_headers({"Content-Type": "application/json"}),
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            allow_redirects=False,
             timeout=(10.0, 120.0),
         )
         payload = self._decode_json(resp)
         if resp.status_code != 200:
-            err_obj = payload.get("error") if isinstance(payload.get("error"), dict) else {}
-            msg = err_obj.get("message") or payload.get("message") or resp.text
+            msg = _safe_error_message(payload, resp.status_code)
             raise ScenepondAPIError(
-                f"调用分镜/文案模型失败 / Chat completion failed (HTTP {resp.status_code}): {msg}",
+                f"Chat completion failed (HTTP {resp.status_code}): {msg}",
                 status_code=resp.status_code,
             )
         choices = payload.get("choices")
         if not isinstance(choices, list) or not choices:
-            raise ScenepondAPIError(f"Empty choices from /v1/chat/completions: {payload}")
+            raise ScenepondAPIError("Empty choices returned from /v1/chat/completions.")
         content = ((choices[0] or {}).get("message") or {}).get("content", "")
         if isinstance(content, list):
             content = "".join(

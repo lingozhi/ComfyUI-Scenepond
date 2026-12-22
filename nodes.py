@@ -14,12 +14,12 @@ from .media_utils import (
     load_image_files_as_tensor,
 )
 from .scenepond_client import (
-    DEFAULT_BASE_URL,
     ScenepondAPIError,
     ScenepondClient,
     ScenepondConnectionConfig,
     fetch_live_pricing_schemas,
     resolve_connection_config,
+    resolve_operator_base_url,
 )
 
 try:
@@ -35,15 +35,18 @@ except ImportError:  # pragma: no cover
 
 
 # Curated flagship order aligned with https://open.scenepond.ai production recommendations:
-# 1) scenepond-js/seedance-2.5/* (高性价比稳定主力 $0.0471/s 720P + 原生音画)
-# 2) alibaba/happywan-jh/* (超低价 45s 一镜到底 + 原生口型同步 $0.0188/s 480P, $0.0414/s 720P)
-# 3) scenepond-js/seedance-2.5-flash/* (极速分镜草稿)
-# 4) bytedance/seedance-2.5/* & alibaba/happywan* (旗舰标准高优队列)
+# 1) scenepond-js/seedance-2.5/* (balanced flagship voiced video)
+# 2) scenepond-ks/kling-v4.5-preview/* (ultra-low-price $0.0176/s 3-45s native audio & 9-grid action)
+# 3) alibaba/happywan-jh/* (ultra-low-price $0.0176/s up to 45s lip-sync long takes)
+# 4) scenepond-js/seedance-2.5-flash/* (fast storyboard drafts)
+# 5) bytedance/seedance-2.5/*, kwaivgi/kling-v4.5-preview/* & alibaba/happywan* (standard priority routes)
 TEXT_TO_VIDEO_MODELS = [
     "scenepond-js/seedance-2.5/text-to-video",
+    "scenepond-ks/kling-v4.5-preview/text-to-video",
     "alibaba/happywan-jh/text-to-video",
     "scenepond-js/seedance-2.5-flash/text-to-video",
     "bytedance/seedance-2.5/text-to-video",
+    "kwaivgi/kling-v4.5-preview/text-to-video",
     "alibaba/happywan/text-to-video",
     "alibaba/happywan-prime/text-to-video",
     "scenepond-ms/seedance-2.5",
@@ -63,9 +66,11 @@ TEXT_TO_VIDEO_MODELS = [
 
 IMAGE_TO_VIDEO_MODELS = [
     "scenepond-js/seedance-2.5/image-to-video",
+    "scenepond-ks/kling-v4.5-preview/image-to-video",
     "alibaba/happywan-jh/image-to-video",
     "scenepond-js/seedance-2.5-flash/image-to-video",
     "bytedance/seedance-2.5/image-to-video",
+    "kwaivgi/kling-v4.5-preview/image-to-video",
     "alibaba/happywan/image-to-video",
     "alibaba/happywan-prime/image-to-video",
     "scenepond-ms/seedance-2.5",
@@ -130,27 +135,50 @@ CHAT_MODELS = [
 ]
 
 DIRECTOR_PRESETS = {
-    "漫剧分镜导演 (Comic/Short-Drama Shot Director)": (
-        "你是资深 AI 漫剧与短剧分镜导演。请将用户输入的剧情/台词转化为单个高一致性镜头的 JSON（严格只输出合法 JSON 对象，不含 Markdown 代码块），字段为：\n"
-        '1. "image_prompt": 用于生成该镜头首帧关键帧的详细画面描述（包含人物外貌锚点、服装细节、景别、机位角度、光影色调、环境细节，不含时间推移词汇）；\n'
-        '2. "video_prompt": 用于图生视频的动态镜头描述（包含镜头运动如缓慢推轨/环绕、人物微表情与口型对白动作节奏、光影流动、原生环境音效与人声氛围）；\n'
-        '3. "shot_notes": 中文导演备注（建议画幅、建议时长如 5s 或 HappyWan 15~45s 长对白一镜到底）。'
+    "Comic / Short-Drama Shot Director": (
+        "You are a senior AI short-drama and storyboard director. Convert the user's scene or dialogue brief into a "
+        "single high-consistency shot JSON object (strictly output valid JSON only, without Markdown code fences) "
+        "containing:\n"
+        '1. "image_prompt": Detailed start-frame keyframe description (character appearance anchors, wardrobe details, '
+        "shot scale, camera angle, lighting palette, environment texture; avoid temporal transitions) in the same "
+        "language as the user's brief;\n"
+        '2. "video_prompt": Dynamic image-to-video direction (camera movement such as slow dolly/orbit, micro-expressions '
+        "and lip-sync dialogue pacing, lighting motion, native ambient foley and voice atmosphere) in the same language "
+        "as the user's brief;\n"
+        '3. "shot_notes": Concise director notes (recommended aspect ratio and duration such as 5s, Kling 4.5 KS 9-grid '
+        "multi-shot, or HappyWan 15-45s continuous lip-sync take)."
     ),
-    "电商卖点视觉导演 (E-Commerce SKU Visual Director)": (
-        "你是高转化电商主图与短视频视觉导演。请根据用户提供的商品名称、卖点与投放平台，严格只输出合法 JSON 对象（不含 Markdown 代码块），字段为：\n"
-        '1. "image_prompt": 用于白底商品图换场景精修的提示词（必须强调 100% 保持原商品几何轮廓、包装标签文字与材质纹理不变，构建高级真实商业布光与生活化场景）；\n'
-        '2. "video_prompt": 用于 5 秒电商主图视频的动态运镜提示词（如微距缓慢环绕推进、高光扫过材质表面、背景柔和景深微动，严禁商品变形）；\n'
-        '3. "shot_notes": 提炼 3 条高转化详情页短卖点文案。'
+    "E-Commerce SKU Visual Director": (
+        "You are a high-converting e-commerce hero-image and product-video visual director. Based on the user's product "
+        "name, selling points, and target channel, strictly output a valid JSON object (no Markdown code fences) with:\n"
+        '1. "image_prompt": Scene-retouch prompt for a product photo that strictly preserves 100% of the original product '
+        "geometry, packaging label typography, and material texture while building commercial studio lighting and an "
+        "authentic lifestyle setting;\n"
+        '2. "video_prompt": 5-second hero product video motion prompt (smooth macro orbit or push-in, specular highlight '
+        "sweep across surfaces, subtle depth-of-field background motion, zero product deformation);\n"
+        '3. "shot_notes": 3 concise high-converting product copy bullets.'
     ),
-    "自定义系统提示词 (Custom System Prompt)": "",
+    "Custom System Prompt": "",
 }
+
+def _resolve_director_preset(preset: str) -> str:
+    if preset in DIRECTOR_PRESETS:
+        return preset
+    if "E-Commerce" in preset:
+        return "E-Commerce SKU Visual Director"
+    if "Custom" in preset:
+        return "Custom System Prompt"
+    return "Comic / Short-Drama Shot Director"
 
 
 def merge_dynamic_models(curated: list[str], suffix_filter: tuple[str, ...]) -> list[str]:
     """Optionally appends newly published scenepond-task models from GET /api/pricing when online."""
     if os.environ.get("SCENEPOND_DISABLE_DYNAMIC_CATALOG") == "1":
         return list(curated)
-    base_url = os.environ.get("SCENEPOND_BASE_URL", DEFAULT_BASE_URL)
+    try:
+        base_url = resolve_operator_base_url()
+    except ValueError:
+        return list(curated)
     live = fetch_live_pricing_schemas(base_url, timeout_sec=1.5)
     if not live:
         return list(curated)
@@ -188,9 +216,9 @@ def parse_extra_parameters(extra_json: str) -> dict[str, Any]:
     try:
         parsed = json.loads(cleaned)
     except json.JSONDecodeError as exc:
-        raise ValueError(f"extra_parameters_json 不是合法的 JSON 对象: {exc}") from exc
+        raise ValueError(f"extra_parameters_json is not valid JSON: {exc}") from exc
     if not isinstance(parsed, dict):
-        raise ValueError('extra_parameters_json 必须是 JSON 对象，例如 {"seed": 42}')
+        raise ValueError('extra_parameters_json must be a JSON object, e.g. {"seed": 42}')
     return parsed
 
 
@@ -231,12 +259,16 @@ def build_video_parameters(
     is_cs = model_id.startswith("scenepond-cs/")
     is_js = model_id.startswith("scenepond-js/") or model_id.startswith("scenepond-jm/")
     is_ms = model_id.startswith("scenepond-ms/")
+    is_ks = model_id.startswith("scenepond-ks/")
+    is_kling45 = "kling-v4.5" in model_id
     is_happywan = "happywan" in model_id
     is_happywan_jh = model_id.startswith("alibaba/happywan-jh/")
     is_video_edit = model_id.endswith("/video-edit")
 
     if resolution and resolution != "auto":
-        if is_magi2 or is_ltx:
+        if is_ks:
+            params["resolution"] = "480p"
+        elif is_magi2 or is_ltx:
             params["resolution"] = "1080p" if (is_magi2 or resolution.lower() == "480p") else resolution
         elif is_minimax:
             if model_id.startswith("minimax/h3/"):
@@ -254,10 +286,12 @@ def build_video_parameters(
             params["resolution"] = resolution
 
     if not is_video_edit and aspect_ratio and aspect_ratio != "auto":
-        if is_minimax and model_id.endswith("/image-to-video"):
-            # MiniMax image-to-video derives aspect ratio directly from input frame
+        if (is_minimax or is_kling45) and model_id.endswith("/image-to-video"):
+            # Image-to-video derives aspect ratio directly from the input frame
             pass
-        elif aspect_ratio == "adaptive" and (is_js or is_happywan_jh or is_minimax or is_magi2 or is_ltx):
+        elif aspect_ratio == "adaptive" and (
+            is_js or is_ks or is_kling45 or is_happywan_jh or is_minimax or is_magi2 or is_ltx
+        ):
             pass
         elif live_props is not None and "aspect_ratio" not in live_props:
             pass
@@ -268,6 +302,8 @@ def build_video_parameters(
         if is_ltx:
             allowed = [6, 8, 10] if model_id.endswith("/pro") else [6, 8, 10, 12, 14, 16, 18, 20]
             params["duration"] = min(allowed, key=lambda x: abs(x - int(duration)))
+        elif is_kling45:
+            params["duration"] = min(max(3, int(duration)), 45)
         else:
             max_dur = 45 if is_happywan else 30
             if "seedance-2.0" in model_id or is_minimax:
@@ -287,12 +323,15 @@ def build_video_parameters(
     else:
         if is_wan3:
             params["audio"] = bool(generate_audio)
+        elif is_ks:
+            params["generate_audio"] = True
         elif is_cs or is_js or is_ms or is_happywan_jh or is_minimax:
             # Audio is generated by default on JS/CS/MS/HappyWan-JH routes
             pass
         elif (
             model_id.startswith("bytedance/seedance-")
             or model_id.startswith("alibaba/happywan")
+            or is_kling45
             or is_magi2
             or is_ltx
         ):
@@ -305,9 +344,9 @@ def build_video_parameters(
         if (live_props is not None and "seed" in live_props) or is_wan3 or is_minimax_fal:
             params["seed"] = int(seed)
 
-    # First / last frame adaptation across Wan 3.0, Seedance JS/CS/Standard, MS, and HappyWan
+    # First / last frame adaptation across Wan 3.0, Seedance JS/CS/Standard, MS, Kling 4.5, and HappyWan
     if first_frame_ref:
-        if model_id == "scenepond-ms/seedance-2.5-flash" or model_id == "scenepond-ms/seedance-2.0":
+        if model_id in ("scenepond-ms/seedance-2.5-flash", "scenepond-ms/seedance-2.0"):
             params["image_urls"] = [first_frame_ref, last_frame_ref] if last_frame_ref else [first_frame_ref]
         elif live_props is not None:
             if "start_image_url" in live_props and "image_url" not in live_props:
@@ -325,8 +364,6 @@ def build_video_parameters(
             if last_frame_ref:
                 params["end_image_url"] = last_frame_ref
         elif is_js and not last_frame_ref:
-            # Playbook Section 三 recommendation: scenepond-js/*/image-to-video accepts image_urls: ["scenepond-input://..."]
-            # while CapCut fallback accepts image_url; when no live_props, image_url works across CapCut, Dreamina Canvas, and Quetoken.
             params["image_url"] = first_frame_ref
         else:
             params["image_url"] = first_frame_ref
@@ -436,7 +473,11 @@ def upload_tensor_images(client: ScenepondClient, images: Any, prefix: str = "re
 
 
 class ScenepondConfigNode:
-    """Shared Scenepond connection & quota guard block for studio workflows."""
+    """Shared Scenepond connection & quota guard block for studio workflows.
+
+    For security, the API endpoint is never accepted from workflow graphs; it defaults to
+    https://open.scenepond.ai and can only be chosen via local operator settings.
+    """
 
     CATEGORY = "Scenepond/Studio"
     FUNCTION = "create_config"
@@ -452,12 +493,8 @@ class ScenepondConfigNode:
                     {
                         "default": "",
                         "multiline": False,
-                        "placeholder": "sk-... (留空则读取环境变量 SCENEPOND_API_KEY 或 scenepond_config.json)",
+                        "placeholder": "sk-... (leave empty to use SCENEPOND_API_KEY or scenepond_config.json)",
                     },
-                ),
-                "base_url": (
-                    "STRING",
-                    {"default": DEFAULT_BASE_URL, "multiline": False},
                 ),
                 "max_reservation_quota": (
                     "INT",
@@ -466,7 +503,7 @@ class ScenepondConfigNode:
                         "min": 0,
                         "max": 2147483647,
                         "step": 1000,
-                        "tooltip": "单次任务最大预扣额度熔断保护（0 表示不限制）",
+                        "tooltip": "Maximum per-task reservation quota guard (0 = unlimited)",
                     },
                 ),
                 "poll_interval_sec": (
@@ -483,14 +520,12 @@ class ScenepondConfigNode:
     def create_config(
         self,
         api_key: str,
-        base_url: str,
-        max_reservation_quota: int,
-        poll_interval_sec: float,
-        timeout_sec: int,
+        max_reservation_quota: int = 0,
+        poll_interval_sec: float = 4.0,
+        timeout_sec: int = 900,
     ) -> tuple[ScenepondConnectionConfig]:
         cfg = resolve_connection_config(
             api_key=api_key,
-            base_url=base_url,
             max_reservation=max_reservation_quota,
             poll_interval_sec=poll_interval_sec,
             timeout_sec=float(timeout_sec),
@@ -499,7 +534,7 @@ class ScenepondConfigNode:
 
 
 class ScenepondTextToVideoNode:
-    """Zero-code Text-to-Video node supporting Seedance 2.5 JS ($0.0471/s) & HappyWan 45s one-take ($0.0188/s)."""
+    """Zero-code Text-to-Video node supporting Seedance 2.5, Kling 4.5 KS, & HappyWan 45s one-take."""
 
     CATEGORY = "Scenepond/Video"
     FUNCTION = "generate"
@@ -516,7 +551,7 @@ class ScenepondTextToVideoNode:
                 "prompt": (
                     "STRING",
                     {
-                        "default": "雨夜赛博霓虹便利店门口，穿黑色风衣的年轻女主缓缓回头，眼神坚定，电影级浅景深，柔和雨滴反光与原生环境雨声。",
+                        "default": "Rainy neon storefront at night, a young woman in a black trench coat turns toward the camera with a steady gaze, cinematic shallow depth of field, wet pavement reflections, and native rain ambience.",
                         "multiline": True,
                     },
                 ),
@@ -535,17 +570,17 @@ class ScenepondTextToVideoNode:
                         "min": 2,
                         "max": 45,
                         "step": 1,
-                        "tooltip": "Seedance 2.5 支持 4~30s；HappyWan 支持最长 45s 一镜到底+原生口型同步",
+                        "tooltip": "Seedance 2.5 supports 4-30s; Kling 4.5 KS & HappyWan support up to 45s with native audio",
                     },
                 ),
                 "generate_audio": ("BOOLEAN", {"default": True}),
             },
             "optional": {
                 "config": ("SCENEPOND_CONFIG",),
-                "api_key": ("STRING", {"default": "", "placeholder": "可选：直接填入 Scenepond API Key"}),
+                "api_key": ("STRING", {"default": "", "placeholder": "Optional: direct Scenepond API key"}),
                 "custom_model_id": (
                     "STRING",
-                    {"default": "", "placeholder": "可选：覆盖模型 ID（填写后优先于下拉框）"},
+                    {"default": "", "placeholder": "Optional: override model ID (takes precedence over dropdown)"},
                 ),
                 "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
                 "preview_frame_count": ("INT", {"default": 16, "min": 1, "max": 64}),
@@ -591,7 +626,7 @@ class ScenepondTextToVideoNode:
 
 
 class ScenepondImageToVideoNode:
-    """First/Last Frame Video node for comic-drama shot chaining & e-commerce SKU hero videos."""
+    """First/Last Frame Video node for multi-shot chaining, 9-grid storyboard movies, & e-commerce hero videos."""
 
     CATEGORY = "Scenepond/Video"
     FUNCTION = "generate"
@@ -608,7 +643,7 @@ class ScenepondImageToVideoNode:
                 "prompt": (
                     "STRING",
                     {
-                        "default": "镜头围绕主体轻微环绕推进，光影自然流动，动作流畅连贯，保持人物与商品主体细节稳定不变形。",
+                        "default": "Smooth subtle camera orbit pushing in around the subject, natural lighting flow and fluid motion while keeping subject geometry and details consistent.",
                         "multiline": True,
                     },
                 ),
@@ -630,14 +665,14 @@ class ScenepondImageToVideoNode:
                 "first_frame": ("IMAGE",),
                 "last_frame": ("IMAGE",),
                 "config": ("SCENEPOND_CONFIG",),
-                "api_key": ("STRING", {"default": "", "placeholder": "可选：直接填入 Scenepond API Key"}),
+                "api_key": ("STRING", {"default": "", "placeholder": "Optional: direct Scenepond API key"}),
                 "first_frame_url": (
                     "STRING",
-                    {"default": "", "placeholder": "可选：首帧图片公网 URL 或 scenepond-input://..."},
+                    {"default": "", "placeholder": "Optional: public HTTPS URL or scenepond-input://..."},
                 ),
                 "last_frame_url": (
                     "STRING",
-                    {"default": "", "placeholder": "可选：尾帧图片公网 URL（首尾帧控场过渡）"},
+                    {"default": "", "placeholder": "Optional: end-frame HTTPS URL for controlled transition"},
                 ),
                 "custom_model_id": ("STRING", {"default": ""}),
                 "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
@@ -675,7 +710,7 @@ class ScenepondImageToVideoNode:
                 start_ref = uploaded[0]
         if not start_ref:
             raise ScenepondAPIError(
-                "图生视频需要提供首帧图像：请连接 first_frame 图像输入，或填写 first_frame_url。"
+                "Image-to-video requires a start frame: connect first_frame IMAGE input or set first_frame_url."
             )
 
         end_ref = last_frame_url.strip()
@@ -724,7 +759,7 @@ class ScenepondReferenceToVideoNode:
                 "prompt": (
                     "STRING",
                     {
-                        "default": "图1主角与图2配角在图3场景中对视交谈，保持角色五官与服饰跨镜头完全一致，电影级双人中景运镜。",
+                        "default": "Character from image 1 and character from image 2 converse face-to-face inside the setting from image 3, preserving facial identity and outfits across shots, cinematic medium two-shot.",
                         "multiline": True,
                     },
                 ),
@@ -750,15 +785,15 @@ class ScenepondReferenceToVideoNode:
                 "api_key": ("STRING", {"default": ""}),
                 "extra_image_urls": (
                     "STRING",
-                    {"default": "", "multiline": True, "placeholder": "可选：更多参考图片 URL（每行一个）"},
+                    {"default": "", "multiline": True, "placeholder": "Optional: extra reference image URLs (one per line)"},
                 ),
                 "reference_video_urls": (
                     "STRING",
-                    {"default": "", "multiline": True, "placeholder": "可选：参考动作/运镜视频 HTTPS URL（每行一个）"},
+                    {"default": "", "multiline": True, "placeholder": "Optional: reference motion/camera HTTPS video URLs (one per line)"},
                 ),
                 "reference_audio_urls": (
                     "STRING",
-                    {"default": "", "multiline": True, "placeholder": "可选：参考配音/音效 HTTPS URL（每行一个）"},
+                    {"default": "", "multiline": True, "placeholder": "Optional: reference voice/audio HTTPS URLs (one per line)"},
                 ),
                 "custom_model_id": ("STRING", {"default": ""}),
                 "preview_frame_count": ("INT", {"default": 16, "min": 1, "max": 64}),
@@ -800,7 +835,7 @@ class ScenepondReferenceToVideoNode:
 
         if not image_refs and not video_refs and not audio_refs:
             raise ScenepondAPIError(
-                "多模态参考生视频至少需要输入一个参考素材（角色参考图、参考视频 URL 或参考音频 URL）。"
+                "Multi-reference video generation requires at least one reference input (image, video URL, or audio URL)."
             )
 
         chosen_model = custom_model_id.strip() or model
@@ -842,12 +877,12 @@ class ScenepondVideoEditNode:
                 "model": (models, {"default": models[0]}),
                 "source_video_url": (
                     "STRING",
-                    {"default": "", "placeholder": "待编辑原视频公网 HTTPS URL (4~30s)"},
+                    {"default": "", "placeholder": "Public HTTPS URL of source video (4-30s)"},
                 ),
                 "prompt": (
                     "STRING",
                     {
-                        "default": "将画面整体转换为电影级赛博朋克雨夜霓虹光影风格，保持人物动作与镜头轨迹不变。",
+                        "default": "Transform the scene into cinematic cyberpunk rainy neon lighting while preserving character motion and camera trajectory.",
                         "multiline": True,
                     },
                 ),
@@ -879,12 +914,16 @@ class ScenepondVideoEditNode:
         extra_parameters_json: str = "{}",
     ) -> dict[str, Any]:
         if not source_video_url.strip():
-            raise ScenepondAPIError("视频编辑需要提供 source_video_url（公网可访问的原视频 HTTPS URL）。")
+            raise ScenepondAPIError("Video edit requires source_video_url (public HTTPS URL of the source video).")
         conn = resolve_connection_config(config=config, api_key=api_key)
         client = ScenepondClient(conn)
         chosen_model = custom_model_id.strip() or model
 
-        image_refs = upload_tensor_images(client, reference_image, prefix="video_edit_ref") if reference_image is not None else []
+        image_refs = (
+            upload_tensor_images(client, reference_image, prefix="video_edit_ref")
+            if reference_image is not None
+            else []
+        )
         params = build_video_parameters(
             chosen_model,
             prompt=prompt,
@@ -923,7 +962,7 @@ class ScenepondImageGenerateEditNode:
                 "prompt": (
                     "STRING",
                     {
-                        "default": "保持原商品瓶身几何形状与标签文字 100% 清晰不变，放置在阳光洒入的大理石浴室台面上，周围点缀水滴与绿植，商业摄影棚柔光，4K 超清质感。",
+                        "default": "Keep 100% of the original bottle geometry and label typography intact; place it on a sunlit marble vanity surrounded by water droplets and botanical accents, soft commercial studio lighting, crisp 4K detail.",
                         "multiline": True,
                     },
                 ),
@@ -942,7 +981,7 @@ class ScenepondImageGenerateEditNode:
                 "api_key": ("STRING", {"default": ""}),
                 "reference_image_urls": (
                     "STRING",
-                    {"default": "", "multiline": True, "placeholder": "可选：参考图片 URL（每行一个）"},
+                    {"default": "", "multiline": True, "placeholder": "Optional: reference image URLs (one per line)"},
                 ),
                 "custom_model_id": ("STRING", {"default": ""}),
                 "extra_parameters_json": ("STRING", {"default": "{}"}),
@@ -984,7 +1023,7 @@ class ScenepondImageGenerateEditNode:
                 is_edit = False
             else:
                 raise ScenepondAPIError(
-                    f"图像编辑模型 {chosen_model} 需要输入参考图（连接 reference_images 或填写 reference_image_urls）。"
+                    f"Image edit model {chosen_model} requires a reference image (connect reference_images or set reference_image_urls)."
                 )
 
         params: dict[str, Any] = {"prompt": prompt.strip()}
@@ -1071,13 +1110,13 @@ class ScenepondStoryboardDirectorNode:
                     CHAT_MODELS,
                     {
                         "default": CHAT_MODELS[0],
-                        "tooltip": "Scenepond 线上已启用的低价对话模型（如 deepseek-flash、deepseek-v4-pro、gpt-6-sol）",
+                        "tooltip": "Low-cost Scenepond chat model for prompt direction (e.g. deepseek-flash, deepseek-v4-pro, gpt-6-sol)",
                     },
                 ),
                 "story_or_sku_brief": (
                     "STRING",
                     {
-                        "default": "【第3集·第7镜】女主林晚（银白色短发、黑色机能风夹克）站在暴雨中的天台边缘，举起发光的蓝色怀表，远处城市霓虹闪烁，情绪悲伤但决绝。",
+                        "default": "[Episode 3 - Shot 7] Silver-haired courier Lin stands at the rain-lashed rooftop edge in a black techwear jacket, raising a glowing cyan pocket watch against distant neon skyscrapers, resolute expression.",
                         "multiline": True,
                     },
                 ),
@@ -1085,7 +1124,7 @@ class ScenepondStoryboardDirectorNode:
             "optional": {
                 "config": ("SCENEPOND_CONFIG",),
                 "api_key": ("STRING", {"default": ""}),
-                "custom_chat_model": ("STRING", {"default": "", "placeholder": "可选：自定义对话模型 ID"}),
+                "custom_chat_model": ("STRING", {"default": "", "placeholder": "Optional: custom chat model ID"}),
                 "custom_system_prompt": ("STRING", {"default": "", "multiline": True}),
                 "temperature": ("FLOAT", {"default": 0.35, "min": 0.0, "max": 1.5, "step": 0.05}),
             },
@@ -1106,7 +1145,8 @@ class ScenepondStoryboardDirectorNode:
         client = ScenepondClient(conn)
         chosen_chat = custom_chat_model.strip() or chat_model
 
-        system_prompt = custom_system_prompt.strip() or DIRECTOR_PRESETS.get(preset, "")
+        canonical_preset = _resolve_director_preset(preset)
+        system_prompt = custom_system_prompt.strip() or DIRECTOR_PRESETS.get(canonical_preset, "")
         if not system_prompt:
             system_prompt = DIRECTOR_PRESETS[next(iter(DIRECTOR_PRESETS))]
 
@@ -1147,7 +1187,7 @@ class ScenepondResumeTaskNode:
             "required": {
                 "task_id": (
                     "STRING",
-                    {"default": "", "placeholder": "粘贴已有 task_id（免费取回结果，绝不重复计费）"},
+                    {"default": "", "placeholder": "Paste existing task_id (retrieves results for free without re-billing)"},
                 ),
             },
             "optional": {
@@ -1166,7 +1206,7 @@ class ScenepondResumeTaskNode:
     ) -> dict[str, Any]:
         clean_id = task_id.strip()
         if not clean_id:
-            raise ScenepondAPIError("请输入需要取回的 task_id。")
+            raise ScenepondAPIError("Please enter a task_id to retrieve.")
 
         conn = resolve_connection_config(config=config, api_key=api_key)
         client = ScenepondClient(conn)
@@ -1229,7 +1269,7 @@ class ScenepondUploadImageNode:
         client = ScenepondClient(conn)
         refs = upload_tensor_images(client, image, prefix="studio_anchor")
         if not refs:
-            raise ScenepondAPIError("未检测到有效输入图像。")
+            raise ScenepondAPIError("No valid input image detected.")
         return (refs[0],)
 
 
@@ -1246,13 +1286,13 @@ NODE_CLASS_MAPPINGS: dict[str, type] = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
-    "ScenepondConfig": "Scenepond API Config 🔑",
-    "ScenepondTextToVideo": "Scenepond Text to Video 🎬 (文生视频 · Seedance/HappyWan)",
-    "ScenepondImageToVideo": "Scenepond First/Last Frame Video 🖼️➡️🎬 (首尾帧/商品视频)",
-    "ScenepondReferenceToVideo": "Scenepond Multi-Reference Video 🎭🎬 (漫剧多角色一致性)",
-    "ScenepondVideoEdit": "Scenepond Video Edit ✂️🎬 (视频风格/角色重绘)",
-    "ScenepondImageGenerateEdit": "Scenepond Keyframe & SKU Retouch 🎨 (分镜图/电商换场景)",
-    "ScenepondStoryboardDirector": "Scenepond Script & SKU Director 📝 (AI拆镜与卖点导演)",
-    "ScenepondResumeTask": "Scenepond Fetch / Resume Task 🔄 (免费取回任务)",
-    "ScenepondUploadImage": "Scenepond Upload Reference Image ☁️ (免费上传参考图)",
+    "ScenepondConfig": "Scenepond API Config",
+    "ScenepondTextToVideo": "Scenepond Text to Video",
+    "ScenepondImageToVideo": "Scenepond First/Last Frame Video",
+    "ScenepondReferenceToVideo": "Scenepond Multi-Reference Video",
+    "ScenepondVideoEdit": "Scenepond Video Edit",
+    "ScenepondImageGenerateEdit": "Scenepond Keyframe & SKU Retouch",
+    "ScenepondStoryboardDirector": "Scenepond Script & SKU Director",
+    "ScenepondResumeTask": "Scenepond Fetch / Resume Task",
+    "ScenepondUploadImage": "Scenepond Upload Reference Image",
 }

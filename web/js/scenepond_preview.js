@@ -57,7 +57,7 @@ app.registerExtension({
           "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:68%;font-family:monospace;";
 
         const downloadLink = document.createElement("a");
-        downloadLink.textContent = "下载 MP4";
+        downloadLink.textContent = "Download MP4";
         downloadLink.style.cssText =
           "color:#6ea8fe;text-decoration:none;font-weight:600;flex-shrink:0;";
 

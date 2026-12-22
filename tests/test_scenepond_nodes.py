@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import re
 import sys
 import tempfile
 import unittest
@@ -34,6 +36,8 @@ client_mod = importlib.import_module(f"{_PKG_NAME}.scenepond_client")
 nodes_mod = importlib.import_module(f"{_PKG_NAME}.nodes")
 media_mod = importlib.import_module(f"{_PKG_NAME}.media_utils")
 
+CJK_PATTERN = re.compile(r"[\u4e00-\u9fff]")
+
 
 class FakeResponse:
     def __init__(
@@ -41,11 +45,19 @@ class FakeResponse:
         status_code: int = 200,
         json_data: dict[str, Any] | None = None,
         content: bytes = b"",
+        headers: dict[str, str] | None = None,
+        raw_text: str | None = None,
     ) -> None:
         self.status_code = status_code
         self._json_data = json_data
         self.content = content
-        self.text = json.dumps(json_data) if json_data is not None else content.decode("utf-8", errors="ignore")
+        self.headers = headers or {}
+        if raw_text is not None:
+            self.text = raw_text
+        elif json_data is not None:
+            self.text = json.dumps(json_data)
+        else:
+            self.text = content.decode("utf-8", errors="ignore")
 
     def json(self) -> Any:
         if self._json_data is None:
@@ -101,8 +113,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
         client_mod._PRICING_SCHEMA_CACHE.clear()
 
     def test_all_nodes_conform_to_comfyui_contract(self) -> None:
-        import os
-
         os.environ["SCENEPOND_DISABLE_DYNAMIC_CATALOG"] = "1"
         try:
             mappings = comfy_pkg.NODE_CLASS_MAPPINGS
@@ -116,6 +126,184 @@ class ComfyUIScenepondTest(unittest.TestCase):
                 self.assertTrue(hasattr(cls, "RETURN_TYPES"))
                 self.assertTrue(hasattr(cls, "FUNCTION"))
                 self.assertTrue(callable(getattr(cls, cls.FUNCTION)))
+        finally:
+            os.environ.pop("SCENEPOND_DISABLE_DYNAMIC_CATALOG", None)
+
+    def test_base_url_locked_to_official_https_hosts_and_absent_from_workflow_inputs(self) -> None:
+        # 1) Workflow graphs cannot pass base_url into ScenepondConfigNode
+        cfg_inputs = nodes_mod.ScenepondConfigNode.INPUT_TYPES()
+        self.assertNotIn("base_url", cfg_inputs.get("required", {}))
+        self.assertNotIn("base_url", cfg_inputs.get("optional", {}))
+
+        # 2) Official hosts normalize cleanly (including trailing /v1)
+        self.assertEqual(client_mod.normalize_base_url(None), "https://open.scenepond.ai")
+        self.assertEqual(
+            client_mod.normalize_base_url("https://open.scenepond.ai/v1/"),
+            "https://open.scenepond.ai",
+        )
+        self.assertEqual(
+            client_mod.normalize_base_url("https://api.scenepond.ai/v1"),
+            "https://api.scenepond.ai",
+        )
+
+        # 3) Untrusted hosts, HTTP scheme, non-443 ports, userinfo, and local-only addresses are rejected
+        untrusted_urls = [
+            "http://open.scenepond.ai",
+            "http://127.0.0.1:8188",
+            "https://127.0.0.1",
+            "http://localhost:8080",
+            "http://169.254.169.254/latest/meta-data",
+            "https://evil.example.com",
+            "https://open.scenepond.ai.evil.com",
+            "https://open.scenepond.ai:8443",
+            "https://user:secret@open.scenepond.ai",
+            "https://open.scenepond.ai/custom/prefix",
+        ]
+        for bad_url in untrusted_urls:
+            with self.subTest(bad_url=bad_url):
+                with self.assertRaises(ValueError):
+                    client_mod.normalize_base_url(bad_url)
+                with self.assertRaises(ValueError):
+                    client_mod.ScenepondConnectionConfig(api_key="sk-test", base_url=bad_url)
+
+        # 4) Operator env / config file with untrusted host is also rejected
+        with patch.dict(os.environ, {"SCENEPOND_BASE_URL": "http://127.0.0.1:9000"}, clear=False):
+            with self.assertRaises(ValueError):
+                client_mod.resolve_connection_config(api_key="sk-test")
+
+        # 5) Raw non-JSON upstream error bodies are never echoed into exception strings
+        session = FakeSession()
+        session.get_handlers.append(
+            FakeResponse(502, json_data=None, raw_text="<html>INTERNAL_LOCAL_SECRET_BODY</html>")
+        )
+        cfg = client_mod.ScenepondConnectionConfig(api_key="sk-test")
+        client = client_mod.ScenepondClient(cfg, session=session)  # type: ignore[arg-type]
+        with self.assertRaises(client_mod.ScenepondAPIError) as ctx:
+            client.get_task("task_123")
+        self.assertNotIn("INTERNAL_LOCAL_SECRET_BODY", str(ctx.exception))
+
+    def test_artifact_download_enforces_official_hosts_across_every_redirect_hop(self) -> None:
+        cfg = client_mod.ScenepondConnectionConfig(api_key="sk-secret-token")
+
+        # 1) Valid 307 redirect from open.scenepond.ai -> media.scenepond.ai succeeds without leaking Authorization
+        session_ok = FakeSession()
+        signed_api_url = (
+            "https://open.scenepond.ai/v1/tasks/task_1/artifacts/video/content"
+            "?access=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq"
+        )
+        media_edge_url = (
+            "https://media.scenepond.ai/v1/tasks/task_1/artifacts/video/content"
+            "?access=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq"
+        )
+        session_ok.get_handlers.append(
+            FakeResponse(307, headers={"Location": media_edge_url})
+        )
+        session_ok.get_handlers.append(
+            FakeResponse(200, content=b"VERIFIED_EDGE_MP4_BYTES")
+        )
+        client_ok = client_mod.ScenepondClient(cfg, session=session_ok)  # type: ignore[arg-type]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_file = client_ok.download_artifact(signed_api_url, Path(tmpdir) / "edge.mp4")
+            self.assertEqual(out_file.read_bytes(), b"VERIFIED_EDGE_MP4_BYTES")
+            self.assertEqual(len(session_ok.calls), 2)
+            for call in session_ok.calls:
+                self.assertIs(call.get("allow_redirects"), False)
+                self.assertNotIn("Authorization", call["headers"])
+
+            # 2) Unsigned same-origin URL sends Authorization on hop 0, strips Authorization when redirected to media.scenepond.ai
+            session_auth = FakeSession()
+            session_auth.get_handlers.append(
+                FakeResponse(302, headers={"Location": media_edge_url})
+            )
+            session_auth.get_handlers.append(
+                FakeResponse(200, content=b"UNSIGNED_TO_EDGE_MP4")
+            )
+            client_auth = client_mod.ScenepondClient(cfg, session=session_auth)  # type: ignore[arg-type]
+            out_auth = client_auth.download_artifact(
+                "https://open.scenepond.ai/v1/tasks/task_1/artifacts/video/content",
+                Path(tmpdir) / "unsigned.mp4",
+            )
+            self.assertEqual(out_auth.read_bytes(), b"UNSIGNED_TO_EDGE_MP4")
+            self.assertEqual(
+                session_auth.calls[0]["headers"].get("Authorization"),
+                "Bearer sk-secret-token",
+            )
+            self.assertNotIn("Authorization", session_auth.calls[1]["headers"])
+
+            # 3) Redirect to local-only or third-party host is blocked BEFORE issuing the second GET
+            for bad_redirect in (
+                "http://127.0.0.1:8188/system_stats",
+                "https://127.0.0.1/secret",
+                "https://evil.example.com/steal.mp4",
+                "http://media.scenepond.ai/v1/tasks/task_1/artifacts/video/content",
+            ):
+                with self.subTest(bad_redirect=bad_redirect):
+                    session_bad = FakeSession()
+                    session_bad.get_handlers.append(
+                        FakeResponse(307, headers={"Location": bad_redirect})
+                    )
+                    client_bad = client_mod.ScenepondClient(cfg, session=session_bad)  # type: ignore[arg-type]
+                    with self.assertRaises(client_mod.ScenepondAPIError) as err_ctx:
+                        client_bad.download_artifact(signed_api_url, Path(tmpdir) / "blocked.mp4")
+                    self.assertEqual(err_ctx.exception.code, "untrusted_artifact_host")
+                    self.assertEqual(
+                        len(session_bad.calls),
+                        1,
+                        "Must block untrusted redirect Location before making a request to it",
+                    )
+
+            # 4) list_artifacts rejects untrusted content_url or legacy_content_url immediately
+            for bad_payload in (
+                {"artifacts": [{"key": "v", "type": "video", "content_url": "http://127.0.0.1:8000/a.mp4"}]},
+                {"legacy_content_url": "https://attacker.example.org/a.mp4"},
+            ):
+                session_list = FakeSession()
+                session_list.get_handlers.append(FakeResponse(200, json_data=bad_payload))
+                client_list = client_mod.ScenepondClient(cfg, session=session_list)  # type: ignore[arg-type]
+                with self.assertRaises(client_mod.ScenepondAPIError):
+                    client_list.list_artifacts("task_bad")
+
+    def test_default_ui_is_english_and_comfyui_locales_zh_matches_all_nodes(self) -> None:
+        os.environ["SCENEPOND_DISABLE_DYNAMIC_CATALOG"] = "1"
+        try:
+            mappings = comfy_pkg.NODE_CLASS_MAPPINGS
+            displays = comfy_pkg.NODE_DISPLAY_NAME_MAPPINGS
+
+            for node_key, display_name in displays.items():
+                self.assertIsNone(
+                    CJK_PATTERN.search(display_name),
+                    f"Default display name for {node_key} must be English: {display_name!r}",
+                )
+
+            for node_key, cls in mappings.items():
+                input_types = cls.INPUT_TYPES()
+                serialized = json.dumps(input_types, ensure_ascii=False)
+                self.assertIsNone(
+                    CJK_PATTERN.search(serialized),
+                    f"Default INPUT_TYPES for {node_key} must be English: {serialized}",
+                )
+
+            js_text = (REPO_ROOT / "web" / "js" / "scenepond_preview.js").read_text(encoding="utf-8")
+            self.assertIsNone(CJK_PATTERN.search(js_text), "Preview JS default UI must be English")
+
+            # Verify ComfyUI locales/zh/ structure (ComfyUI PR #6558)
+            zh_main = json.loads((REPO_ROOT / "locales" / "zh" / "main.json").read_text(encoding="utf-8"))
+            zh_defs = json.loads((REPO_ROOT / "locales" / "zh" / "nodeDefs.json").read_text(encoding="utf-8"))
+            self.assertIn("nodeCategories", zh_main)
+            self.assertEqual(set(zh_defs.keys()), set(mappings.keys()))
+            for node_key, cls in mappings.items():
+                node_def = zh_defs[node_key]
+                self.assertTrue(node_def.get("display_name"))
+                all_inputs = {
+                    **cls.INPUT_TYPES().get("required", {}),
+                    **cls.INPUT_TYPES().get("optional", {}),
+                }
+                self.assertEqual(
+                    set(node_def.get("inputs", {}).keys()),
+                    set(all_inputs.keys()),
+                    f"locales/zh/nodeDefs.json inputs mismatch on {node_key}",
+                )
         finally:
             os.environ.pop("SCENEPOND_DISABLE_DYNAMIC_CATALOG", None)
 
@@ -160,12 +348,10 @@ class ComfyUIScenepondTest(unittest.TestCase):
         self.assertEqual(ref1_cached, ref1)
         self.assertEqual(len(session.calls), 1, "Same account + same SHA256 must hit upload cache")
 
-        # Verify strict single multipart file field named 'file' and no extra data fields
         first_call = session.calls[0]
         self.assertEqual(set(first_call["files"].keys()), {"file"})
         self.assertNotIn("data", first_call)
 
-        # Different API key must NOT reuse account A's private scenepond-input:// reference
         cfg_b = client_mod.ScenepondConnectionConfig(api_key="sk-account-b")
         client_b = client_mod.ScenepondClient(cfg_b, session=session)  # type: ignore[arg-type]
         ref2 = client_b.upload_reference_image(png_bytes)
@@ -211,35 +397,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
         with self.assertRaises(client_mod.ScenepondAPIError):
             client.submit_task("alibaba/wan-3.0/text-to-video", {"prompt": "lake"})
         self.assertEqual(len(session.calls), 1)
-
-    def test_signed_artifact_download_omits_authorization_header(self) -> None:
-        session = FakeSession()
-        session.get_handlers.append(FakeResponse(200, content=b"FAKE_MP4_BYTES"))
-        session.get_handlers.append(FakeResponse(200, content=b"AUTH_MP4_BYTES"))
-
-        cfg = client_mod.ScenepondConnectionConfig(api_key="sk-secret-token")
-        client = client_mod.ScenepondClient(cfg, session=session)  # type: ignore[arg-type]
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            signed_url = (
-                "https://open.scenepond.ai/v1/tasks/task_1/artifacts/video/content"
-                "?access=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq"
-            )
-            p1 = client.download_artifact(signed_url, Path(tmpdir) / "signed.mp4")
-            self.assertEqual(p1.read_bytes(), b"FAKE_MP4_BYTES")
-            self.assertNotIn(
-                "Authorization",
-                session.calls[0]["headers"],
-                "Signed ?access= URLs must NOT send Authorization so 307 media-edge redirect works safely",
-            )
-
-            unsigned_url = "https://open.scenepond.ai/v1/tasks/task_1/artifacts/video/content"
-            p2 = client.download_artifact(unsigned_url, Path(tmpdir) / "unsigned.mp4")
-            self.assertEqual(p2.read_bytes(), b"AUTH_MP4_BYTES")
-            self.assertEqual(
-                session.calls[1]["headers"].get("Authorization"),
-                "Bearer sk-secret-token",
-            )
 
     def test_cross_route_video_parameter_adaptation(self) -> None:
         # 1. CS Seedance omits generate_audio and maps image_url + end_image_url
@@ -319,7 +476,26 @@ class ComfyUIScenepondTest(unittest.TestCase):
         )
         self.assertEqual(hw_params["duration"], 45)
 
-        # 6. Live /api/pricing schema adaptation (e.g. Dreamina Canvas const generate_audio=True + image_urls)
+        # 6. Kling 4.5 Preview · KS forces 480p, supports 28s 9-grid duration, omits aspect_ratio on i2v, sets generate_audio=True
+        ks_params = nodes_mod.build_video_parameters(
+            "scenepond-ks/kling-v4.5-preview/image-to-video",
+            prompt="9-grid 28s tokusatsu fight",
+            resolution="1080p",
+            aspect_ratio="9:16",
+            duration=28,
+            generate_audio=False,
+            first_frame_ref="https://open.scenepond.ai/showcase/kling-4.5-skyfall-grid.jpg",
+        )
+        self.assertEqual(ks_params["resolution"], "480p")
+        self.assertEqual(ks_params["duration"], 28)
+        self.assertIs(ks_params["generate_audio"], True)
+        self.assertNotIn("aspect_ratio", ks_params)
+        self.assertEqual(
+            ks_params["image_url"],
+            "https://open.scenepond.ai/showcase/kling-4.5-skyfall-grid.jpg",
+        )
+
+        # 7. Live /api/pricing schema adaptation
         live_schema = {
             "properties": {
                 "prompt": {"type": "string"},
@@ -348,7 +524,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
 
     def test_submitting_state_attention_and_pricing_discovery(self) -> None:
         session = FakeSession()
-        # 1) /api/pricing discovery
         session.get_handlers.append(
             FakeResponse(
                 200,
@@ -368,7 +543,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
         )
         self.assertIn("scenepond-js/seedance-2.5/text-to-video", schemas)
 
-        # 2) Polling across submitting -> processing (with generation_delayed attention) -> succeeded
         session.get_handlers.append(
             FakeResponse(200, {"data": {"task_id": "task_delay_1", "status": "submitting", "progress": 0}})
         )
@@ -399,7 +573,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
         )
         session = FakeSession()
 
-        # 1) Storyboard Director chat completion
         session.post_handlers.append(
             FakeResponse(
                 200,
@@ -414,7 +587,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
                 },
             )
         )
-        # 2) Image Edit node: upload local image -> submit task -> poll -> artifacts -> download
         session.post_handlers.append(
             FakeResponse(
                 201,
@@ -471,14 +643,14 @@ class ComfyUIScenepondTest(unittest.TestCase):
                 patch.object(nodes_mod, "get_output_subfolder", return_value=(out_sub, "scenepond")),
             ):
                 cfg_node = nodes_mod.ScenepondConfigNode()
-                (cfg,) = cfg_node.create_config("sk-live-test", "https://open.scenepond.ai/v1", 50000, 1.0, 60)
+                (cfg,) = cfg_node.create_config("sk-live-test", 50000, 1.0, 60)
                 self.assertEqual(cfg.base_url, "https://open.scenepond.ai")
 
                 director = nodes_mod.ScenepondStoryboardDirectorNode()
                 img_p, vid_p, notes = director.direct(
-                    "电商卖点视觉导演 (E-Commerce SKU Visual Director)",
+                    "E-Commerce SKU Visual Director",
                     "deepseek-flash",
-                    "香薰蜡烛",
+                    "Amber glass reed diffuser bottle",
                     config=cfg,
                 )
                 self.assertEqual(img_p, "hero bottle on walnut table")
@@ -486,7 +658,6 @@ class ComfyUIScenepondTest(unittest.TestCase):
                 self.assertEqual(notes, "9:16 vertical")
 
                 img_node = nodes_mod.ScenepondImageGenerateEditNode()
-                # Pass text-to-image model WITH reference_images -> auto-switches to /edit!
                 out_tensor, out_url, out_tid = img_node.generate_image(
                     "google/nano-banana-3/text-to-image",
                     img_p,
@@ -500,7 +671,7 @@ class ComfyUIScenepondTest(unittest.TestCase):
                 arr = media_mod.to_numpy_bhwc(out_tensor)
                 self.assertEqual(arr.shape, (1, 32, 32, 3))
 
-    def test_comfyui_example_workflows_are_valid_graphs(self) -> None:
+    def test_comfyui_example_workflows_are_valid_english_graphs(self) -> None:
         examples_dir = Path(__file__).resolve().parents[1] / "examples"
         json_files = sorted(examples_dir.glob("*.json"))
         self.assertEqual(len(json_files), 3)
@@ -509,11 +680,22 @@ class ComfyUIScenepondTest(unittest.TestCase):
         known_nodes = set(comfy_pkg.NODE_CLASS_MAPPINGS.keys()) | builtin_nodes
 
         for wf_path in json_files:
-            wf = json.loads(wf_path.read_text(encoding="utf-8"))
+            raw_text = wf_path.read_text(encoding="utf-8")
+            self.assertIsNone(
+                CJK_PATTERN.search(raw_text),
+                f"Example workflow {wf_path.name} must use English UI titles and widget defaults",
+            )
+            wf = json.loads(raw_text)
             nodes_by_id = {n["id"]: n for n in wf["nodes"]}
             self.assertEqual(len(nodes_by_id), len(wf["nodes"]), f"Duplicate node ID in {wf_path.name}")
             for node in wf["nodes"]:
                 self.assertIn(node["type"], known_nodes, f"Unknown node type {node['type']} in {wf_path.name}")
+                if node["type"] == "ScenepondConfig":
+                    self.assertEqual(
+                        len(node.get("widgets_values", [])),
+                        4,
+                        f"ScenepondConfig in {wf_path.name} must have 4 widgets (no base_url)",
+                    )
 
             for link in wf["links"]:
                 link_id, src_id, src_slot, dst_id, dst_slot, link_type = link
