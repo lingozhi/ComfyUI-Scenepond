@@ -529,6 +529,7 @@ class ScenepondConfigNode:
             max_reservation=max_reservation_quota,
             poll_interval_sec=poll_interval_sec,
             timeout_sec=float(timeout_sec),
+            include_ambient_key=False,
         )
         return (cfg,)
 

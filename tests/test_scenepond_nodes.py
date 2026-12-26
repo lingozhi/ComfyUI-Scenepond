@@ -709,5 +709,20 @@ class ComfyUIScenepondTest(unittest.TestCase):
                 self.assertEqual(dst_inputs[dst_slot]["type"], link_type)
 
 
+    def test_config_repr_hides_api_key_and_node_omits_ambient_key(self) -> None:
+        secret = "sk-super-secret-value-12345"
+        cfg = client_mod.ScenepondConnectionConfig(api_key=secret)
+        self.assertNotIn(secret, repr(cfg))
+        self.assertNotIn(secret, str(cfg))
+
+        with patch.dict(os.environ, {"SCENEPOND_API_KEY": secret}, clear=False):
+            cfg_node = nodes_mod.ScenepondConfigNode()
+            (graph_cfg,) = cfg_node.create_config("", 50000, 2.0, 120)
+            self.assertEqual(graph_cfg.api_key, "")
+            self.assertNotIn(secret, repr(graph_cfg))
+            resolved = client_mod.resolve_connection_config(config=graph_cfg)
+            self.assertEqual(resolved.api_key, secret)
+            self.assertNotIn(secret, repr(resolved))
+
 if __name__ == "__main__":
     unittest.main()

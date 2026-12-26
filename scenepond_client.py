@@ -6,7 +6,7 @@ import os
 import re
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote, urljoin, urlparse
@@ -156,7 +156,7 @@ def _safe_error_message(payload: dict[str, Any], status_code: int) -> str:
 
 @dataclass(frozen=True)
 class ScenepondConnectionConfig:
-    api_key: str
+    api_key: str = field(default="", repr=False)
     base_url: str = DEFAULT_BASE_URL
     max_reservation: int = 0
     poll_interval_sec: float = 4.0
@@ -250,6 +250,7 @@ def resolve_connection_config(
     poll_interval_sec: float = 4.0,
     timeout_sec: float = 900.0,
     config_file: Path | None = None,
+    include_ambient_key: bool = True,
 ) -> ScenepondConnectionConfig:
     resolved_key = api_key.strip()
     resolved_max_res = max_reservation
@@ -276,14 +277,19 @@ def resolve_connection_config(
         except (OSError, json.JSONDecodeError):
             file_data = {}
 
-    if resolved_key in PLACEHOLDER_KEYS:
-        env_key = os.environ.get("SCENEPOND_API_KEY", "").strip()
-        if env_key not in PLACEHOLDER_KEYS:
-            resolved_key = env_key
-    if resolved_key in PLACEHOLDER_KEYS:
-        file_key = str(file_data.get("api_key", "")).strip()
-        if file_key not in PLACEHOLDER_KEYS:
-            resolved_key = file_key
+    if include_ambient_key:
+        if resolved_key in PLACEHOLDER_KEYS:
+            env_key = os.environ.get("SCENEPOND_API_KEY", "").strip()
+            if env_key not in PLACEHOLDER_KEYS:
+                resolved_key = env_key
+        if resolved_key in PLACEHOLDER_KEYS:
+            file_key = str(file_data.get("api_key", "")).strip()
+            if file_key not in PLACEHOLDER_KEYS:
+                resolved_key = file_key
+    elif resolved_key in PLACEHOLDER_KEYS:
+        # Leave ambient env/file credentials out of the graph-passing config object;
+        # each executing node reads them only at run time.
+        resolved_key = ""
 
     resolved_url = (
         config.base_url
@@ -291,7 +297,7 @@ def resolve_connection_config(
         else resolve_operator_base_url(config_file=cfg_path)
     )
 
-    if resolved_key in PLACEHOLDER_KEYS:
+    if include_ambient_key and resolved_key in PLACEHOLDER_KEYS:
         raise ScenepondAPIError(
             "Missing Scenepond API key. Enter api_key on the node, connect Scenepond API Config, "
             "set SCENEPOND_API_KEY, or create scenepond_config.json in the custom node directory."
