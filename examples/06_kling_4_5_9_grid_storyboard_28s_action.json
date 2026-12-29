@@ -1,0 +1,223 @@
+{
+  "last_node_id": 3,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ScenepondConfig",
+      "pos": [
+        60,
+        120
+      ],
+      "size": [
+        340,
+        178
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "links": [
+            1,
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "1. Scenepond API Key (https://open.scenepond.ai?utm_source=comfyui&utm_medium=workflow&utm_campaign=kling_9grid_28s)",
+      "properties": {
+        "Node name for S&R": "ScenepondConfig"
+      },
+      "widgets_values": [
+        "",
+        0,
+        3.0,
+        900
+      ]
+    },
+    {
+      "id": 2,
+      "type": "ScenepondImageGenerateEdit",
+      "pos": [
+        440,
+        120
+      ],
+      "size": [
+        400,
+        320
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "reference_images",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "image_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "2. Generate 3x3 9-Grid Storyboard Contact Sheet (Nano Banana 3 2K)",
+      "properties": {
+        "Node name for S&R": "ScenepondImageGenerateEdit"
+      },
+      "widgets_values": [
+        "google/nano-banana-3/text-to-image",
+        "Clean 3x3 nine-panel cinematic anime storyboard sheet in vertical 9:16 aspect ratio, consistent crimson-armored cyber swordsman vs giant obsidian mech across 9 distinct camera angles (top-left wide rooftop standoff, top-center extreme close-up visor ignite, top-right low-angle dash, middle-left blade parry sparks, middle-center aerial spin slash, middle-right shockwave crater, bottom-left sliding counterattack, bottom-center core pierce, bottom-right silhouette victory pose under lightning), crisp black panel borders, high-contrast sakuga lighting.",
+        "2K",
+        "9:16",
+        "",
+        "",
+        "",
+        "{}"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "ScenepondImageToVideo",
+      "pos": [
+        880,
+        120
+      ],
+      "size": [
+        460,
+        540
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "preview_frames",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "video_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "3. Kling 4.5 KS: 9-Grid Sheet -> 28s Full-Screen Multi-Shot Action ($0.0176/s)",
+      "properties": {
+        "Node name for S&R": "ScenepondImageToVideo"
+      },
+      "widgets_values": [
+        "scenepond-ks/kling-v4.5-preview/image-to-video",
+        "Immediately enter full-screen single-frame 9:16 playback from the top-left panel with zero grid borders or split screens, cutting cleanly through all 9 storyboard beats in left-to-right, top-to-bottom order:\n01 (0-3s): Wide rooftop standoff in heavy storm;\n02 (3-6s): Hard cut to extreme close-up as crimson visor ignites;\n03 (6-9s): Low-angle supersonic dash cracking concrete;\n04 (9-12s): Heavy blade parry showering orange sparks;\n05 (12-15.5s): Mid-air corkscrew slash across lightning sky;\n06 (15.5-19s): Ground-shattering shockwave impact crater;\n07 (19-22s): High-speed spark-trailing slide under mech cannon;\n08 (22-25s): Close-up energy blade piercing the obsidian core;\n09 (25-28s): Hero sheathing blade in foreground as thunder echoes. Native metallic blade foley, jet thrusters, and sub-bass impact audio.",
+        "9:16",
+        "480p",
+        28,
+        true,
+        "",
+        "",
+        "",
+        "",
+        -1,
+        16,
+        "{}"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      1,
+      "SCENEPOND_CONFIG"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      2,
+      "SCENEPOND_CONFIG"
+    ],
+    [
+      3,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "Kling 4.5 9-Grid Storyboard Sheet -> 28-Second Continuous Multi-Shot Action Movie",
+      "bounding": [
+        40,
+        40,
+        1340,
+        650
+      ],
+      "color": "#742a2a",
+      "font_size": 22
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

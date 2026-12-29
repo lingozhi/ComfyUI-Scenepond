@@ -1,0 +1,133 @@
+{
+  "last_node_id": 2,
+  "last_link_id": 1,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ScenepondConfig",
+      "pos": [
+        60,
+        120
+      ],
+      "size": [
+        340,
+        178
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "1. Scenepond API Key (https://open.scenepond.ai?utm_source=comfyui&utm_medium=workflow&utm_campaign=happywan_45s)",
+      "properties": {
+        "Node name for S&R": "ScenepondConfig"
+      },
+      "widgets_values": [
+        "",
+        0,
+        3.0,
+        900
+      ]
+    },
+    {
+      "id": 2,
+      "type": "ScenepondTextToVideo",
+      "pos": [
+        450,
+        120
+      ],
+      "size": [
+        480,
+        520
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "config",
+          "type": "SCENEPOND_CONFIG",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "preview_frames",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "video_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "2. HappyWan 45s Continuous Lip-Sync Dialogue Long Take ($0.0176/s at 480p)",
+      "properties": {
+        "Node name for S&R": "ScenepondTextToVideo"
+      },
+      "widgets_values": [
+        "alibaba/happywan-jh/text-to-video",
+        "Cinematic vertical 9:16 rooftop thriller monologue in night rain, handheld 50mm lens with shallow depth of field. A sharp-eyed detective in a dark wool coat faces the camera under flickering amber neon:\n[0-12s] Close-up on his rain-streaked face as he speaks calmly with syllable-accurate lip-sync: \"Three witnesses walked into the harbor vault at midnight, and only the ledger came back out.\"\n[12-28s] Camera slowly arcs 45 degrees around his shoulder revealing distant city headlights as he raises an encrypted brass key and continues intensely: \"Everyone assumed the tape was wiped—until we checked the backup relay under Pier Nine.\"\n[28-45s] Tight push-in to extreme close-up as thunder rumbles; he pockets the key and whispers: \"Meet me at the east gate in ten minutes. Don't bring your phone.\" Synchronized close-mic voice, rain hitting wool coat, and distant harbor foghorn.",
+        "9:16",
+        "480p",
+        45,
+        true,
+        "",
+        "",
+        -1,
+        16,
+        "{}"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "SCENEPOND_CONFIG"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "HappyWan 45-Second Continuous Lip-Sync Monologue & Short-Drama Long Take ($0.0176/s)",
+      "bounding": [
+        40,
+        40,
+        930,
+        630
+      ],
+      "color": "#44337a",
+      "font_size": 22
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -41,9 +41,12 @@ except ImportError:  # pragma: no cover
 # 4) scenepond-js/seedance-2.5-flash/* (fast storyboard drafts)
 # 5) bytedance/seedance-2.5/*, kwaivgi/kling-v4.5-preview/* & alibaba/happywan* (standard priority routes)
 TEXT_TO_VIDEO_MODELS = [
+    "scenepond-js/seedance-2.6-flash/text-to-video",
+    "scenepond-js/seedance-2.6/text-to-video",
     "scenepond-js/seedance-2.5/text-to-video",
     "scenepond-ks/kling-v4.5-preview/text-to-video",
     "alibaba/happywan-jh/text-to-video",
+    "scenepond-ns/muse-video-2.0/text-to-video",
     "scenepond-js/seedance-2.5-flash/text-to-video",
     "bytedance/seedance-2.5/text-to-video",
     "kwaivgi/kling-v4.5-preview/text-to-video",
@@ -65,9 +68,12 @@ TEXT_TO_VIDEO_MODELS = [
 ]
 
 IMAGE_TO_VIDEO_MODELS = [
+    "scenepond-js/seedance-2.6-flash/image-to-video",
+    "scenepond-js/seedance-2.6/image-to-video",
     "scenepond-js/seedance-2.5/image-to-video",
     "scenepond-ks/kling-v4.5-preview/image-to-video",
     "alibaba/happywan-jh/image-to-video",
+    "scenepond-ns/muse-video-2.0/image-to-video",
     "scenepond-js/seedance-2.5-flash/image-to-video",
     "bytedance/seedance-2.5/image-to-video",
     "kwaivgi/kling-v4.5-preview/image-to-video",
@@ -89,6 +95,8 @@ IMAGE_TO_VIDEO_MODELS = [
 ]
 
 REFERENCE_TO_VIDEO_MODELS = [
+    "scenepond-js/seedance-2.6-flash/reference-to-video",
+    "scenepond-js/seedance-2.6/reference-to-video",
     "scenepond-js/seedance-2.5/reference-to-video",
     "alibaba/happywan-jh/reference-to-video",
     "scenepond-js/seedance-2.5-flash/reference-to-video",

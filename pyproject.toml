@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-scenepond"
-version = "0.2.0"
-description = "Official ComfyUI video, keyframe image, and script-director nodes for Scenepond API — built for AI short-drama and e-commerce studios."
+version = "0.3.0"
+description = "Official ComfyUI video, keyframe image, and script-director nodes for Scenepond API — Seedance 2.6, Kling 4.5, HappyWan 45s lip-sync & 8GB low-VRAM No-OOM workflows."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -14,7 +14,7 @@ dependencies = [
     "Pillow>=9.5.0",
     "numpy>=1.24.0",
 ]
-keywords = ["comfyui", "scenepond", "seedance", "wan", "video-generation", "short-drama", "ecommerce"]
+keywords = ["comfyui", "comfyui-nodes", "comfyui-workflow", "scenepond", "seedance", "kling", "happywan", "lip-sync", "low-vram", "video-generation", "short-drama", "ecommerce"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",

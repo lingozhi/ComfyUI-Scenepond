@@ -674,7 +674,7 @@ class ComfyUIScenepondTest(unittest.TestCase):
     def test_comfyui_example_workflows_are_valid_english_graphs(self) -> None:
         examples_dir = Path(__file__).resolve().parents[1] / "examples"
         json_files = sorted(examples_dir.glob("*.json"))
-        self.assertEqual(len(json_files), 3)
+        self.assertEqual(len(json_files), 6)
 
         builtin_nodes = {"LoadImage", "SaveImage", "PreviewImage"}
         known_nodes = set(comfy_pkg.NODE_CLASS_MAPPINGS.keys()) | builtin_nodes

@@ -78,13 +78,16 @@ Create an API key at [https://open.scenepond.ai](https://open.scenepond.ai):
 
 ---
 
-## Example Workflows
+## Example Workflows (6 Drag-and-Drop JSON Templates)
 
-Drag any JSON file from [`examples/`](./examples/) directly onto the ComfyUI canvas:
+Drag any JSON file from [`examples/`](./examples/) directly onto the ComfyUI canvas (if `ComfyUI-Scenepond` is not yet installed, **ComfyUI-Manager → Install Missing Custom Nodes** will detect and install it in one click):
 
 1. [`examples/01_comic_drama_character_to_multishot.json`](./examples/01_comic_drama_character_to_multishot.json) — **Story Brief → AI Shot Director → 9:16 Keyframe → Two-Shot Chained Voiced Video**
 2. [`examples/02_ecommerce_sku_photo_to_hero_video.json`](./examples/02_ecommerce_sku_photo_to_hero_video.json) — **Local Product Photo → Scene-Preserving 1K/4K Hero Image → 5s Product Motion Video**
 3. [`examples/03_multimodal_reference_to_video.json`](./examples/03_multimodal_reference_to_video.json) — **Character A + Character B + Scene Reference → Consistent Two-Character Voiced Scene**
+4. [`examples/04_8gb_low_vram_no_oom_voiced_video.json`](./examples/04_8gb_low_vram_no_oom_voiced_video.json) — **8GB/12GB Laptop No-OOM Fix: Local `LoadImage` → Cloud Voiced Image-to-Video (0 GB Local VRAM)**
+5. [`examples/05_happywan_45s_continuous_lip_sync_dialogue.json`](./examples/05_happywan_45s_continuous_lip_sync_dialogue.json) — **HappyWan 45-Second Continuous Spoken Lip-Sync Monologue (`$0.0176/s`)**
+6. [`examples/06_kling_4_5_9_grid_storyboard_28s_action.json`](./examples/06_kling_4_5_9_grid_storyboard_28s_action.json) — **3×3 9-Grid Storyboard Sheet → Kling 4.5 28-Second Continuous Multi-Shot Action Video**
 
 ## License
 
