@@ -2,9 +2,9 @@
 
 **ComfyUI-Scenepond** is the official ComfyUI custom node suite for [Scenepond API (`https://open.scenepond.ai`)](https://open.scenepond.ai) — built for AI short-drama, animation, and e-commerce studios. Run **AI script-to-shot direction → 1K/2K/4K character & product scene retouch → 5s–45s voiced multi-shot video** inside a single ComfyUI graph with **one API key**, zero local GPU VRAM requirements, and zero third-party S3/OSS setup.
 
-- Pay-as-you-go per second / per image with no monthly subscription
+- Pay-as-you-go per second / per image from a **`$1` non-expiring balance** with **automatic `$0` settlement (`error.charged: false`) on failed tasks** and no monthly subscription
 - Default UI is English, with native ComfyUI Chinese localization included under `locales/zh/` ([ComfyUI i18n spec](https://github.com/Comfy-Org/ComfyUI/pull/6558))
-- Live Studio & pricing catalog: [https://open.scenepond.ai](https://open.scenepond.ai)
+- Live catalog & 1-click pre-filled Studio trial: [Open Seedance 2.6 in Studio](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&ref=github_comfyui) · [Pricing & Docs (`https://open.scenepond.ai`)](https://open.scenepond.ai?ref=github_comfyui)
 
 ---
 
@@ -14,11 +14,12 @@ At startup, nodes query `GET https://open.scenepond.ai/api/pricing` (with offlin
 
 | Model Family | Tasks | Model IDs | Highlights |
 | :--- | :--- | :--- | :--- |
-| **Seedance 2.5 · JS** | Text / Image / Reference to Video | `scenepond-js/seedance-2.5/{text-to-video \| image-to-video \| reference-to-video}` | Balanced production workhorse with native audio & lip-sync dialogue |
-| **Kling 4.5 Preview · KS** | Text / Image to Video | `scenepond-ks/kling-v4.5-preview/{text-to-video \| image-to-video}` | Ultra-low-price KS route (`$0.0176/s`), 3–45s native audio & 9-grid multi-shot generation |
-| **HappyWan · JH** | Text / Image / Reference to Video | `alibaba/happywan-jh/{text-to-video \| image-to-video \| reference-to-video}` | Ultra-low-price JH route (`$0.0176/s` at 480p), up to **45-second continuous lip-sync takes** |
-| **Seedance 2.5 Flash · JS** | Text / Image / Reference to Video | `scenepond-js/seedance-2.5-flash/{text-to-video \| image-to-video \| reference-to-video}` | Fast low-cost storyboard drafts (`$0.0189/s` at 480p) |
-| **Seedance 2.5 / Kling 4.5 (Standard)** | Text / Image / Reference / Video Edit | `bytedance/seedance-2.5/*`, `kwaivgi/kling-v4.5-preview/*` | Priority queues, up to 4K resolution, `Idempotency-Key` receipt recovery, and video restyle |
+| **Seedance 2.6 Flash · JS** | Text / Image / Reference to Video | `scenepond-js/seedance-2.6-flash/{text-to-video \| image-to-video \| reference-to-video}` | High-throughput voiced workhorse (`$0.0265/s`, ~37s per `$1`) with native lip-sync & multi-reference consistency |
+| **Seedance 2.6 · JS** | Text / Image / Reference to Video | `scenepond-js/seedance-2.6/{text-to-video \| image-to-video \| reference-to-video}` | Flagship cinema quality (`$0.0824/s`) with spoken lip-sync dialogue, combat foley & multi-character locking |
+| **Kling 4.5 Preview · KS** | Text / Image to Video | `scenepond-ks/kling-v4.5-preview/{text-to-video \| image-to-video}` | Value KS route (`$0.0353/s`), **3–45s single-pass cinema** & **3×3 9-grid storyboard to multi-shot action** (~`$0.99` per 28s 9-shot run) |
+| **HappyWan · JH** | Text / Image / Reference to Video | `alibaba/happywan-jh/{text-to-video \| image-to-video \| reference-to-video}` | Ultra-low-price JH route (`$0.0176/s`), up to **45-second continuous spoken lip-sync monologues** (~`$0.79` per 45s take) |
+| **Muse Video 2 · NS** | Text / Image / Reference to Video | `scenepond-ns/muse-video-2/{text-to-video \| image-to-video \| reference-to-video}` | Ultra-low-cost storyboard drafts from **`$0.0096/s`** (~104s per `$1`) |
+| **Seedance 2.6 / Kling 4.5 (Standard)** | Text / Image / Reference / Video Edit | `bytedance/seedance-2.6/*`, `kwaivgi/kling-v4.5-preview/*` | Priority queues, up to 4K resolution, `Idempotency-Key` receipt recovery, `video-edit`, and `video-extend` |
 | **Nano Banana 3 / Seedream 5.5 / GPT Image 2.6** | Text to Image / Image Edit | `google/nano-banana-3/*`, `bytedance/seedream/v5.5/*`, `openai/gpt-image-2.6/*` | 1K/2K/4K character turnaround sheets & 100% geometry-preserving SKU scene retouch |
 
 ---
@@ -69,7 +70,7 @@ Create an API key at [https://open.scenepond.ai](https://open.scenepond.ai):
 | **Scenepond API Config** | `Scenepond/Studio` | Shared API key, per-task max reservation quota guard, and polling timeouts |
 | **Scenepond Script & SKU Director** | `Scenepond/Studio` | Converts a story beat or product brief into paired `image_prompt` + `video_prompt` outputs |
 | **Scenepond Keyframe & SKU Retouch** | `Scenepond/Image` | Character keyframe generation & 1K/2K/4K geometry-preserving product scene swap |
-| **Scenepond Text to Video** | `Scenepond/Video` | Voiced text-to-video across Seedance 2.5, Kling 4.5 KS, HappyWan 45s, Wan 3.0, MiniMax, and LTX-2.5 |
+| **Scenepond Text to Video** | `Scenepond/Video` | Voiced text-to-video across Seedance 2.6, Kling 4.5 KS, HappyWan 45s, Muse Video 2, Wan 3.0, and LTX-2.5 |
 | **Scenepond First/Last Frame Video** | `Scenepond/Video` | Start/end-frame controlled video, 9-grid multi-shot action, & e-commerce hero videos |
 | **Scenepond Multi-Reference Video** | `Scenepond/Video` | Locks character A + character B + scene/prop identity across multi-character dialogue shots |
 | **Scenepond Video Edit** | `Scenepond/Video` | Restyles lighting, aesthetics, or subjects on an existing video clip |
