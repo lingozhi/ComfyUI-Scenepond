@@ -10,14 +10,14 @@
 
 ## What a `$10` Non-Expiring Creator Pack Renders in ComfyUI (0 GB Local VRAM)
 
-Skip `$35–$95/month` expiring web credit plans and `$2,000+` RTX 5090 (32GB) VRAM bottlenecks. One non-expiring Scenepond balance works across all 9 ComfyUI nodes:
+Skip `$32.56–$95/month` expiring web credit plans and `$1,999 MSRP / $3,500+ retail` RTX 5090 (32GB GDDR7) VRAM bottlenecks. One non-expiring Scenepond balance works across all 9 ComfyUI nodes (with 1-click PDF Commercial Receipts for team reimbursement):
 
-| Engine in ComfyUI | Pay-Per-Second Rate | `$1` Quick Test | `$10` Non-Expiring Creator Pack | Failed-Task Billing |
+| Engine in ComfyUI | Live Starting Rate | `$1` Quick Test | `$10` Non-Expiring Creator Pack | Failed-Task Billing |
 | :--- | :--- | :--- | :--- | :--- |
 | **Kling 4.5 Preview · KS** (`scenepond-ks/kling-v4.5-preview/*`) | **`$0.0353/s`** | ~28s | **~283s** (`10` × 28s 3×3 9-grid action movies or `56` × 5s clips) | **`$0` (`error.charged: false`)** |
-| **Seedance 2.6 Flash & 2.5 · JS** (`scenepond-js/seedance-2.6-flash/*`) | **`$0.0265/s`** | ~37s | **~377s** (`75` × 5s voiced lip-sync clips) | **`$0` (`error.charged: false`)** |
+| **Seedance 2.6 Flash · JS** (`scenepond-js/seedance-2.6-flash/*`) | **`$0.0162/s` (480p) / `$0.0265/s` (720p)** | ~37–61s | **~617s (480p) / ~377s (720p)** voiced lip-sync clips | **`$0` (`error.charged: false`)** |
 | **HappyWan 45s Lipsync · JH** (`alibaba/happywan-jh/*`) | **`$0.0176/s`** | ~56s | **~568s** (`12` × 45s continuous spoken monologues) | **`$0` (`error.charged: false`)** |
-| **Seedance 2.0 Mini · JS** (`scenepond-js/seedance-2.0-mini/*`) | **`$0.0132/s`** | ~75s | **~757s** (`151` × 5s motion & camera blocking drafts) | **`$0` (`error.charged: false`)** |
+| **Seedance 2.0 Fast / Mini · JS** (`scenepond-js/seedance-2.0-{fast\|mini}/*`) | **`$0.0103–$0.0132/s`** | ~75–97s | **~757–970s** (`151–194` × 5s motion & camera blocking drafts) | **`$0` (`error.charged: false`)** |
 | **Muse Video 2 · NS** (`scenepond-ns/muse-video-2/*`) | **`$0.0096/s`** | ~104s | **~1,041s** (`208` × 5s storyboard layout previews) | **`$0` (`error.charged: false`)** |
 
 ---
