@@ -4,13 +4,13 @@
 
 - Pay-as-you-go per second / per image from a **`$1` starter or `$10` non-expiring Creator Pack** with **automatic `$0` settlement (`error.charged: false`) on failed tasks** and no monthly subscription reset
 - Default UI is English, with native ComfyUI Chinese localization included under `locales/zh/` ([ComfyUI i18n spec](https://github.com/Comfy-Org/ComfyUI/pull/6558))
-- **1-Click API Key & Browser Studio Trials (No 4090 GPU Needed)**: [Get ComfyUI API Key (`$10` Creator Pack / `$1` Start)](https://open.scenepond.ai/en/keys?utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Monthly Credit Expiry vs Pay-Per-Second Calculator](https://open.scenepond.ai/en/benchmarks/subscription-vs-pay-per-second?utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Kling 4.5 3×3 28s–45s Cinema (`$0.0353/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-ks%2Fkling-v4.5-preview%2Fimage-to-video&remix=1&clip=kling-skyfall&utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Seedance 2.6 Lip-Sync (`$0.0265/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond)
+- **1-Click API Key & Browser Studio Trials (No RTX 5090 GPU Needed)**: [Get ComfyUI API Key (`$10` Creator Pack / `$1` Start)](https://open.scenepond.ai/en/keys?utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Monthly Credit Expiry vs Pay-Per-Second Calculator](https://open.scenepond.ai/en/benchmarks/subscription-vs-pay-per-second?utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Kling 4.5 3×3 28s–45s Cinema (`$0.0353/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-ks%2Fkling-v4.5-preview%2Fimage-to-video&remix=1&clip=kling-skyfall&utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Seedance 2.6 Lip-Sync (`$0.0265/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond)
 
 ---
 
 ## What a `$10` Non-Expiring Creator Pack Renders in ComfyUI (0 GB Local VRAM)
 
-Skip `$35–$95/month` expiring web credit plans and `$1,600+` RTX 4090 VRAM bottlenecks. One non-expiring Scenepond balance works across all 9 ComfyUI nodes:
+Skip `$35–$95/month` expiring web credit plans and `$2,000+` RTX 5090 (32GB) VRAM bottlenecks. One non-expiring Scenepond balance works across all 9 ComfyUI nodes:
 
 | Engine in ComfyUI | Pay-Per-Second Rate | `$1` Quick Test | `$10` Non-Expiring Creator Pack | Failed-Task Billing |
 | :--- | :--- | :--- | :--- | :--- |
