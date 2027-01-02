@@ -43,9 +43,11 @@ except ImportError:  # pragma: no cover
 TEXT_TO_VIDEO_MODELS = [
     "scenepond-js/seedance-2.6-flash/text-to-video",
     "scenepond-js/seedance-2.6/text-to-video",
-    "scenepond-js/seedance-2.5/text-to-video",
     "scenepond-ks/kling-v4.5-preview/text-to-video",
     "alibaba/happywan-jh/text-to-video",
+    "scenepond-js/seedance-2.0-mini/text-to-video",
+    "scenepond-ns/muse-video-2/text-to-video",
+    "scenepond-js/seedance-2.5/text-to-video",
     "scenepond-ns/muse-video-2.0/text-to-video",
     "scenepond-js/seedance-2.5-flash/text-to-video",
     "bytedance/seedance-2.5/text-to-video",
@@ -70,9 +72,11 @@ TEXT_TO_VIDEO_MODELS = [
 IMAGE_TO_VIDEO_MODELS = [
     "scenepond-js/seedance-2.6-flash/image-to-video",
     "scenepond-js/seedance-2.6/image-to-video",
-    "scenepond-js/seedance-2.5/image-to-video",
     "scenepond-ks/kling-v4.5-preview/image-to-video",
     "alibaba/happywan-jh/image-to-video",
+    "scenepond-js/seedance-2.0-mini/image-to-video",
+    "scenepond-ns/muse-video-2/image-to-video",
+    "scenepond-js/seedance-2.5/image-to-video",
     "scenepond-ns/muse-video-2.0/image-to-video",
     "scenepond-js/seedance-2.5-flash/image-to-video",
     "bytedance/seedance-2.5/image-to-video",
@@ -97,8 +101,10 @@ IMAGE_TO_VIDEO_MODELS = [
 REFERENCE_TO_VIDEO_MODELS = [
     "scenepond-js/seedance-2.6-flash/reference-to-video",
     "scenepond-js/seedance-2.6/reference-to-video",
-    "scenepond-js/seedance-2.5/reference-to-video",
     "alibaba/happywan-jh/reference-to-video",
+    "scenepond-js/seedance-2.0-mini/reference-to-video",
+    "scenepond-ns/muse-video-2/reference-to-video",
+    "scenepond-js/seedance-2.5/reference-to-video",
     "scenepond-js/seedance-2.5-flash/reference-to-video",
     "bytedance/seedance-2.5/reference-to-video",
     "alibaba/happywan/reference-to-video",
@@ -114,6 +120,7 @@ REFERENCE_TO_VIDEO_MODELS = [
 ]
 
 VIDEO_EDIT_MODELS = [
+    "bytedance/seedance-2.6/video-edit",
     "bytedance/seedance-2.5/video-edit",
 ]
 
@@ -1295,10 +1302,10 @@ NODE_CLASS_MAPPINGS: dict[str, type] = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
-    "ScenepondConfig": "Scenepond API Config",
-    "ScenepondTextToVideo": "Scenepond Text to Video",
-    "ScenepondImageToVideo": "Scenepond First/Last Frame Video",
-    "ScenepondReferenceToVideo": "Scenepond Multi-Reference Video",
+    "ScenepondConfig": "Scenepond API Config (Pay-Per-Second)",
+    "ScenepondTextToVideo": "Scenepond Text to Video (Kling 4.5 / Seedance / HappyWan Lipsync)",
+    "ScenepondImageToVideo": "Scenepond First/Last Frame & 9-Grid Video (Kling 4.5 / Seedance)",
+    "ScenepondReferenceToVideo": "Scenepond Multi-Reference Video (Seedance 2.6 / HappyWan)",
     "ScenepondVideoEdit": "Scenepond Video Edit",
     "ScenepondImageGenerateEdit": "Scenepond Keyframe & SKU Retouch",
     "ScenepondStoryboardDirector": "Scenepond Script & SKU Director",

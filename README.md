@@ -2,9 +2,23 @@
 
 **ComfyUI-Scenepond** is the official ComfyUI custom node suite for [Scenepond API (`https://open.scenepond.ai`)](https://open.scenepond.ai?utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond) — built for AI short-drama, animation, and e-commerce studios. Run **AI script-to-shot direction → 1K/2K/4K character & product scene retouch → 5s–45s voiced multi-shot video** inside a single ComfyUI graph with **one API key**, zero local GPU VRAM requirements, and zero third-party S3/OSS setup.
 
-- Pay-as-you-go per second / per image from a **`$1` non-expiring balance** with **automatic `$0` settlement (`error.charged: false`) on failed tasks** and no monthly subscription
+- Pay-as-you-go per second / per image from a **`$1` starter or `$10` non-expiring Creator Pack** with **automatic `$0` settlement (`error.charged: false`) on failed tasks** and no monthly subscription reset
 - Default UI is English, with native ComfyUI Chinese localization included under `locales/zh/` ([ComfyUI i18n spec](https://github.com/Comfy-Org/ComfyUI/pull/6558))
-- **1-Click Browser Studio Trials (No Install Needed)**: [Try Seedance 2.6 Lip-Sync (`$0.0265/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Kling 4.5 3×3 28s–45s Cinema (`$0.0353/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-ks%2Fkling-v4.5-preview%2Fimage-to-video&remix=1&clip=kling-skyfall&utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Get API Key (`$1` Start)](https://open.scenepond.ai/en/keys?utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond)
+- **1-Click API Key & Browser Studio Trials (No 4090 GPU Needed)**: [Get ComfyUI API Key (`$10` Creator Pack / `$1` Start)](https://open.scenepond.ai/en/keys?utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Monthly Credit Expiry vs Pay-Per-Second Calculator](https://open.scenepond.ai/en/benchmarks/subscription-vs-pay-per-second?utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Kling 4.5 3×3 28s–45s Cinema (`$0.0353/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-ks%2Fkling-v4.5-preview%2Fimage-to-video&remix=1&clip=kling-skyfall&utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Seedance 2.6 Lip-Sync (`$0.0265/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&utm_source=comfyui_registry&utm_medium=readme&utm_campaign=comfyui_scenepond)
+
+---
+
+## What a `$10` Non-Expiring Creator Pack Renders in ComfyUI (0 GB Local VRAM)
+
+Skip `$35–$95/month` expiring web credit plans and `$1,600+` RTX 4090 VRAM bottlenecks. One non-expiring Scenepond balance works across all 9 ComfyUI nodes:
+
+| Engine in ComfyUI | Pay-Per-Second Rate | `$1` Quick Test | `$10` Non-Expiring Creator Pack | Failed-Task Billing |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kling 4.5 Preview · KS** (`scenepond-ks/kling-v4.5-preview/*`) | **`$0.0353/s`** | ~28s | **~283s** (`10` × 28s 3×3 9-grid action movies or `56` × 5s clips) | **`$0` (`error.charged: false`)** |
+| **Seedance 2.6 Flash & 2.5 · JS** (`scenepond-js/seedance-2.6-flash/*`) | **`$0.0265/s`** | ~37s | **~377s** (`75` × 5s voiced lip-sync clips) | **`$0` (`error.charged: false`)** |
+| **HappyWan 45s Lipsync · JH** (`alibaba/happywan-jh/*`) | **`$0.0176/s`** | ~56s | **~568s** (`12` × 45s continuous spoken monologues) | **`$0` (`error.charged: false`)** |
+| **Seedance 2.0 Mini · JS** (`scenepond-js/seedance-2.0-mini/*`) | **`$0.0132/s`** | ~75s | **~757s** (`151` × 5s motion & camera blocking drafts) | **`$0` (`error.charged: false`)** |
+| **Muse Video 2 · NS** (`scenepond-ns/muse-video-2/*`) | **`$0.0096/s`** | ~104s | **~1,041s** (`208` × 5s storyboard layout previews) | **`$0` (`error.charged: false`)** |
 
 ---
 
@@ -41,8 +55,12 @@ At startup, nodes query `GET https://open.scenepond.ai/api/pricing` (with offlin
 
 ## Installation
 
-### Option 1: ComfyUI-Manager (Recommended)
-Search for **ComfyUI-Scenepond** in **ComfyUI-Manager** and click **Install**, then restart ComfyUI.
+### Option 1: ComfyUI-Manager & Official Comfy Registry (Recommended)
+Search for **`ComfyUI-Scenepond`** (or **`Kling 4.5`**, **`Seedance`**, **`HappyWan`**, **`lipsync`**) in **ComfyUI-Manager** and click **Install**, or install via `comfy-cli`:
+```bash
+comfy node install comfyui-scenepond
+```
+Then restart ComfyUI.
 
 ### Option 2: Manual Git Clone
 ```bash
@@ -56,7 +74,7 @@ Restart ComfyUI and right-click the canvas → **Add Node → `Scenepond`**.
 
 ## API Key Configuration (Choose One)
 
-Create an API key at [https://open.scenepond.ai](https://open.scenepond.ai):
+Create an API key at [https://open.scenepond.ai/en/keys](https://open.scenepond.ai/en/keys?utm_source=comfyui_registry&utm_medium=readme_setup&utm_campaign=comfyui_scenepond) (`$1` quick test or `$10` non-expiring Creator Pack):
 
 1. **Environment variable (recommended for shared workstations)**: `export SCENEPOND_API_KEY="sk-..."`
 2. **Local config file**: Copy `scenepond_config.example.json` to `scenepond_config.json` (git-ignored) and set `"api_key"`.

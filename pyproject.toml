@@ -4,19 +4,44 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-scenepond"
-version = "0.3.0"
-description = "Official ComfyUI video, keyframe image, and script-director nodes for Scenepond API — Seedance 2.6, Kling 4.5, HappyWan 45s lip-sync & 8GB low-VRAM No-OOM workflows."
+version = "0.4.0"
+description = "Cloud AI video & 4K image API nodes for ComfyUI without local GPU VRAM — Kling 4.5, Seedance 2.6 & 2.5, HappyWan 45s lipsync / lip-sync, pay-per-second video API ($1 start, $0 on failed tasks) & 8GB No-OOM workflows."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
     "requests>=2.28.0",
     "Pillow>=9.5.0",
     "numpy>=1.24.0",
 ]
-keywords = ["comfyui", "comfyui-nodes", "comfyui-workflow", "scenepond", "seedance", "kling", "happywan", "lip-sync", "low-vram", "video-generation", "short-drama", "ecommerce"]
+keywords = [
+    "comfyui",
+    "comfyui-nodes",
+    "comfyui-workflow",
+    "scenepond",
+    "kling-4.5",
+    "kling",
+    "seedance",
+    "seedance-2.5",
+    "seedance-2.6",
+    "happywan",
+    "lipsync",
+    "lip-sync",
+    "pay-per-second",
+    "video-api",
+    "no-gpu",
+    "low-vram",
+    "video-generation",
+    "short-drama",
+    "ecommerce",
+]
 classifiers = [
     "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Environment :: GPU :: Apple Metal",
+    "Environment :: GPU :: AMD ROCm",
+    "Environment :: GPU :: Intel Arc",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -24,13 +49,19 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://open.scenepond.ai"
+Homepage = "https://open.scenepond.ai/en/integrations/comfyui?utm_source=comfyui_registry&utm_medium=registry_homepage&utm_campaign=comfyui_scenepond"
+Documentation = "https://open.scenepond.ai/en/integrations/comfyui?utm_source=comfyui_registry&utm_medium=registry_docs&utm_campaign=comfyui_scenepond"
 Repository = "https://github.com/lingozhi/ComfyUI-Scenepond"
+Issues = "https://github.com/lingozhi/ComfyUI-Scenepond/issues"
 
 [tool.setuptools]
 py-modules = ["nodes", "scenepond_client", "media_utils"]
 
+# Used by Comfy Registry https://registry.comfy.org
 [tool.comfy]
 PublisherId = "scenepond"
-DisplayName = "ComfyUI-Scenepond"
+DisplayName = "Scenepond Cloud Video API (Kling 4.5, Seedance 2.6/2.5, HappyWan 45s Lipsync)"
 Icon = "https://open.scenepond.ai/icon.svg"
+Banner = "https://open.scenepond.ai/en/og?title=ComfyUI-Scenepond+Cloud+Video+API&kicker=KLING+4.5+%C2%B7+SEEDANCE+2.6+%C2%B7+HAPPYWAN+45S+LIPSYNC&subtitle=Run+45s+lip-sync+%26+9-grid+cinema+in+ComfyUI+with+0+GB+local+VRAM.+Pay+per+second+from+%241.&badge=COMFY+REGISTRY"
+includes = ["web", "locales", "examples"]
+"requires-comfyui" = ">=0.2.0"

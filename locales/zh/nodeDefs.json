@@ -1,11 +1,11 @@
 {
   "ScenepondConfig": {
-    "display_name": "Scenepond API 配置",
-    "description": "统一配置 Scenepond API Key、单次任务预扣额度熔断保护与轮询超时设置。",
+    "display_name": "Scenepond API 配置（按秒计费）",
+    "description": "统一配置 Scenepond API Key（https://open.scenepond.ai/zh/keys?utm_source=comfyui_node，$1 起充 / $10 永不过期创作包，失败自动 $0）、单次预扣熔断与轮询超时。",
     "inputs": {
       "api_key": {
         "name": "API 密钥",
-        "tooltip": "填入 sk-... 密钥；留空则自动读取环境变量 SCENEPOND_API_KEY 或本地 scenepond_config.json"
+        "tooltip": "填入 sk-... 密钥（前往 open.scenepond.ai/zh/keys?utm_source=comfyui_node 一键获取）；留空则自动读取 SCENEPOND_API_KEY 或本地 scenepond_config.json"
       },
       "max_reservation_quota": {
         "name": "单次最大预扣额度",
@@ -27,8 +27,8 @@
     }
   },
   "ScenepondTextToVideo": {
-    "display_name": "Scenepond 文生视频",
-    "description": "支持 Seedance 2.5、Kling 4.5 KS 低价线与 HappyWan 45 秒一镜到底原生有声文生视频。",
+    "display_name": "Scenepond 文生视频（Kling 4.5 / Seedance / HappyWan 口型）",
+    "description": "0 GB 本地显存按秒计费：支持 Kling 4.5 KS（$0.0353/秒）、Seedance 2.6/2.5（$0.0265/秒）与 HappyWan 45 秒一镜到底口型对白（lipsync，$0.0176/秒）。",
     "inputs": {
       "model": {
         "name": "模型"

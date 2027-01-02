@@ -300,7 +300,9 @@ def resolve_connection_config(
     if include_ambient_key and resolved_key in PLACEHOLDER_KEYS:
         raise ScenepondAPIError(
             "Missing Scenepond API key. Enter api_key on the node, connect Scenepond API Config, "
-            "set SCENEPOND_API_KEY, or create scenepond_config.json in the custom node directory."
+            "set SCENEPOND_API_KEY, or create scenepond_config.json in the custom node directory. "
+            "Get an API key ($1 trial or $10 non-expiring Creator Pack, $0 on failed tasks): "
+            "https://open.scenepond.ai/en/keys?utm_source=comfyui_node&utm_medium=missing_key_hint&utm_campaign=comfyui_scenepond"
         )
 
     return ScenepondConnectionConfig(
