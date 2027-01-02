@@ -1,10 +1,10 @@
 # ComfyUI-Scenepond
 
-**ComfyUI-Scenepond** is the official ComfyUI custom node suite for [Scenepond API (`https://open.scenepond.ai`)](https://open.scenepond.ai) — built for AI short-drama, animation, and e-commerce studios. Run **AI script-to-shot direction → 1K/2K/4K character & product scene retouch → 5s–45s voiced multi-shot video** inside a single ComfyUI graph with **one API key**, zero local GPU VRAM requirements, and zero third-party S3/OSS setup.
+**ComfyUI-Scenepond** is the official ComfyUI custom node suite for [Scenepond API (`https://open.scenepond.ai`)](https://open.scenepond.ai?utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond) — built for AI short-drama, animation, and e-commerce studios. Run **AI script-to-shot direction → 1K/2K/4K character & product scene retouch → 5s–45s voiced multi-shot video** inside a single ComfyUI graph with **one API key**, zero local GPU VRAM requirements, and zero third-party S3/OSS setup.
 
 - Pay-as-you-go per second / per image from a **`$1` non-expiring balance** with **automatic `$0` settlement (`error.charged: false`) on failed tasks** and no monthly subscription
 - Default UI is English, with native ComfyUI Chinese localization included under `locales/zh/` ([ComfyUI i18n spec](https://github.com/Comfy-Org/ComfyUI/pull/6558))
-- Live catalog & 1-click pre-filled Studio trial: [Open Seedance 2.6 in Studio](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&ref=github_comfyui) · [Pricing & Docs (`https://open.scenepond.ai`)](https://open.scenepond.ai?ref=github_comfyui)
+- **1-Click Browser Studio Trials (No Install Needed)**: [Try Seedance 2.6 Lip-Sync (`$0.0265/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-js%2Fseedance-2.6-flash%2Ftext-to-video&remix=1&clip=seedance-dialogue&utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Try Kling 4.5 3×3 28s–45s Cinema (`$0.0353/s`)](https://open.scenepond.ai/en/studio?mode=videos&model=scenepond-ks%2Fkling-v4.5-preview%2Fimage-to-video&remix=1&clip=kling-skyfall&utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond) · [Get API Key (`$1` Start)](https://open.scenepond.ai/en/keys?utm_source=github&utm_medium=readme&utm_campaign=comfyui_scenepond)
 
 ---
 
